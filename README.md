@@ -318,7 +318,8 @@ js/icons.js            small line icons (always beside a text label)
 js/directory.js        site / operator codes and the password-encrypted name list
 js/demo.js             made-up cases for demo mode
 js/screens/*.js        Setup, New case, Live case, Case review, Cases, Dashboard, Data
-icons/                 app icons (tools/make-icons.py redraws them)
+icons/                 app icons, built by tools/make-icons.py from the artwork layers in
+                       tools/icon-source/ (needs macOS and Google Chrome)
 tools/                 dev server, export checks, icon generator
 ```
 

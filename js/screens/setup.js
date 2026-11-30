@@ -138,7 +138,7 @@ export function render(ctx) {
 
   return h('section', { class: 'screen setup' },
     h('div', { class: 'setup-top' },
-      h('img', { class: 'setup-icon', src: 'icons/icon.svg', alt: '' }),
+      h('img', { class: 'setup-icon', src: 'icons/icon-192.png', alt: '' }),
       step > 0 ? h('div', { class: 'setup-progress', 'aria-label': `Step ${step} of ${STEPS.length - 1}` },
         STEPS.slice(1).map((_, i) => h('span', { class: ['setup-dot', i + 1 < step && 'is-done', i + 1 === step && 'is-on'] })),
         h('span', { class: 'muted small' }, `Step ${step} of ${STEPS.length - 1}`)) : null),
