@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Draw the Snap Mapper icon as PNGs and SVG.
 
-An ablation scene: a ring of lesion dots (a WACA around a vein ostium) and a catheter whose
-lattice-ball tip sits on the lesion it is making, which glows. Deep navy, the app's ablation
-amber and a cool catheter blue. An original drawing: no company logo or trademark.
+An activation map simplified to isochrone bands: colour spreads from a red early-activation
+site, marked white, through yellow, green and blue to violet, with a dark line between bands.
+An original drawing: no company logo, trademark or product.
 
 Standard library only. Run from the project root:  python3 tools/make-icons.py
 """
@@ -12,120 +12,85 @@ import os
 import struct
 import zlib
 
-BG_TOP = (14, 36, 66)
-BG_BOTTOM = (7, 18, 36)
-OSTIUM = (40, 72, 112)
-LESION = (245, 165, 36)
-HOT = (255, 214, 120)
-SHAFT = (143, 166, 191)
-TIP_FILL = (13, 38, 66)
-TIP_RIM = (214, 236, 255)
-TIP_LATTICE = (110, 200, 240)
+ORIGIN = (0.293, 0.283)  # the early-activation site, in unit coordinates
+BANDS = 11
+FIRST_R = 0.068          # radius of the first band
+STEP = 0.0977            # each band is this much wider than the last
+LINE_W = 0.0068          # isochrone line width
+LINE = (11, 31, 58)
+LINE_ALPHA = 0.45
+MARK_R = 0.0566
+MARK_RING_W = 0.0059
+DOT_R = 0.0215
+DOT = (232, 54, 70)
+WHITE = (255, 255, 255)
 
-RING_C = (0.42, 0.40)
-RING_R = 0.215
-DOTS = 10
-ACTIVE = 1  # which dot the catheter is on (0 = straight right, going clockwise)
-DOT_R = 0.033
-TIP_R = 0.082
-
-
-def dot_pos(i):
-    a = 2 * math.pi * i / DOTS + math.pi / 10
-    return RING_C[0] + RING_R * math.cos(a), RING_C[1] + RING_R * math.sin(a)
+# Activation colours: earliest red through to latest violet.
+RAMP = [(0.0, (232, 54, 70)), (0.2, (246, 128, 44)), (0.38, (247, 196, 64)), (0.55, (58, 196, 136)),
+        (0.74, (52, 132, 240)), (1.0, (128, 84, 230))]
 
 
-def tip_centre():
-    ax, ay = dot_pos(ACTIVE)
-    dx, dy = ax - RING_C[0], ay - RING_C[1]
-    n = math.hypot(dx, dy)
-    return ax + dx / n * TIP_R * 1.2, ay + dy / n * TIP_R * 1.2
+def ramp(t):
+    t = max(0.0, min(1.0, t))
+    for (a, ca), (b, cb) in zip(RAMP, RAMP[1:]):
+        if t <= b:
+            k = (t - a) / (b - a)
+            return tuple(ca[i] + (cb[i] - ca[i]) * k for i in range(3))
+    return RAMP[-1][1]
 
 
-def bezier(p0, p1, p2, steps=24):
-    pts = []
-    for k in range(steps + 1):
-        t = k / steps
-        x = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0]
-        y = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]
-        pts.append((x, y))
-    return pts
+COLOURS = [ramp(k / (BANDS - 1)) for k in range(BANDS)]
 
 
-def scene():
-    """Shapes in unit coordinates, drawn in order."""
-    tx, ty = tip_centre()
-    shaft = bezier((tx, ty), (tx + 0.16, ty + 0.03), (tx + 0.22, ty + 0.40))
-    out = [("ring", RING_C, RING_R, 0.010, OSTIUM, 1.0)]
-    ax, ay = dot_pos(ACTIVE)
-    out.append(("glow", (ax, ay), 0.17, LESION, 0.7))
-    for i in range(DOTS):
-        if i != ACTIVE:
-            out.append(("disc", dot_pos(i), DOT_R, LESION, 1.0))
-    out.append(("disc", (ax, ay), DOT_R * 1.25, HOT, 1.0))
-    for a, b in zip(shaft, shaft[1:]):
-        out.append(("cap", (*a, *b), 0.026, SHAFT, 1.0))
-    out.append(("disc", (tx, ty), TIP_R, TIP_FILL, 1.0))
-    # Lattice: two meridians and an equator, kept inside the ball.
-    out.append(("ellipse", (tx, ty), TIP_R * 0.45, TIP_R, 0.007, TIP_LATTICE, (tx, ty, TIP_R)))
-    out.append(("ellipse", (tx, ty), TIP_R * 0.82, TIP_R, 0.006, TIP_LATTICE, (tx, ty, TIP_R)))
-    out.append(("ellipse", (tx, ty), TIP_R, TIP_R * 0.38, 0.007, TIP_LATTICE, (tx, ty, TIP_R)))
-    out.append(("ring", (tx, ty), TIP_R, 0.012, TIP_RIM, 1.0))
-    return out
+def band_radius(k, theta):
+    """Outer edge of band k at angle theta: a circle with a gentle organic wobble."""
+    r0 = FIRST_R + k * STEP
+    return r0 * (1 + 0.055 * math.sin(3 * theta + k * 0.8) + 0.035 * math.sin(5 * theta + k * 1.7))
 
 
-def seg_dist(px, py, ax, ay, bx, by):
-    dx, dy = bx - ax, by - ay
-    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
-    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+def shade(px, py):
+    """Soft light from the top left, darkening towards the far corner: (colour, alpha)."""
+    t = math.hypot(px - 0.30, py - 0.28) / 0.95
+    if t < 0.5:
+        return WHITE, 0.18 * (1 - t / 0.5)
+    return (0, 0, 0), 0.35 * min(1.0, (t - 0.5) / 0.5)
 
 
-def coverage(shape, px, py, pxs):
-    kind = shape[0]
-    if kind == "disc":
-        (cx, cy), r = shape[1], shape[2]
-        d = math.hypot(px - cx, py - cy) - r
-        return max(0.0, min(1.0, 0.5 - d / pxs)), shape[3], shape[4]
-    if kind == "ring":
-        (cx, cy), r, w = shape[1], shape[2], shape[3]
-        d = abs(math.hypot(px - cx, py - cy) - r) - w / 2
-        return max(0.0, min(1.0, 0.5 - d / pxs)), shape[4], shape[5]
-    if kind == "cap":
-        d = seg_dist(px, py, *shape[1]) - shape[2]
-        return max(0.0, min(1.0, 0.5 - d / pxs)), shape[3], shape[4]
-    if kind == "glow":
-        (cx, cy), r = shape[1], shape[2]
-        t = max(0.0, 1 - math.hypot(px - cx, py - cy) / r)
-        return t * t, shape[3], shape[4]
-    if kind == "ellipse":
-        (cx, cy), a, b, w, col, (kx, ky, kr) = shape[1], shape[2], shape[3], shape[4], shape[5], shape[6]
-        if math.hypot(px - kx, py - ky) > kr:
-            return 0.0, col, 1.0
-        q = math.hypot((px - cx) / a, (py - cy) / b)
-        d = abs(q - 1) * min(a, b) - w / 2
-        return max(0.0, min(1.0, 0.5 - d / pxs)), col, 1.0
-    raise ValueError(kind)
+def mix(c, col, a):
+    return tuple(c[i] + (col[i] - c[i]) * a for i in range(3))
+
+
+def cover(d, pxs):
+    """Antialiased coverage for a signed distance d (negative inside)."""
+    return max(0.0, min(1.0, 0.5 - d / pxs))
+
+
+def pixel(px, py, pxs):
+    dx, dy = px - ORIGIN[0], py - ORIGIN[1]
+    r, theta = math.hypot(dx, dy), math.atan2(dy, dx)
+    radii = [band_radius(k, theta) for k in range(BANDS)]
+    band = next((k for k, rk in enumerate(radii) if r < rk), BANDS - 1)
+    c = COLOURS[band]
+    line_d = min(abs(r - rk) for rk in radii) - LINE_W / 2
+    c = mix(c, LINE, LINE_ALPHA * cover(line_d, pxs))
+    col, a = shade(px, py)
+    c = mix(c, col, a)
+    # The marker: white disc, faint outline, red dot.
+    c = mix(c, WHITE, cover(r - MARK_R, pxs))
+    c = mix(c, LINE, 0.25 * cover(abs(r - MARK_R) - MARK_RING_W / 2, pxs))
+    c = mix(c, DOT, cover(r - DOT_R, pxs))
+    return c
 
 
 def render(size, scale=1.0):
-    shp = scene()
     rows = bytearray()
     pxs = 1.0 / size / scale
     for y in range(size):
         rows.append(0)  # filter: none
-        v = (y + 0.5) / size
-        base = [BG_TOP[i] + (BG_BOTTOM[i] - BG_TOP[i]) * v for i in range(3)]
-        py = 0.5 + (v - 0.5) / scale
+        py = 0.5 + ((y + 0.5) / size - 0.5) / scale
         for x in range(size):
             px = 0.5 + ((x + 0.5) / size - 0.5) / scale
-            r, g, b = base
-            for s in shp:
-                cov, col, alpha = coverage(s, px, py, pxs)
-                cov *= alpha
-                if cov > 0:
-                    r += (col[0] - r) * cov
-                    g += (col[1] - g) * cov
-                    b += (col[2] - b) * cov
+            r, g, b = pixel(px, py, pxs)
             rows += bytes((int(r + 0.5), int(g + 0.5), int(b + 0.5), 255))
     return bytes(rows)
 
@@ -141,44 +106,48 @@ def png(size, raw):
 
 
 def hexc(c):
-    return "#%02x%02x%02x" % c
+    return "#%02x%02x%02x" % tuple(int(v + 0.5) for v in c)
 
 
 def svg():
-    """The same scene as an SVG (browser tab icon), on a 100-unit canvas."""
+    """The same drawing as an SVG (browser tab icon), on a 100-unit canvas with rounded corners."""
     u = lambda v: round(v * 100, 2)  # noqa: E731
-    parts = [
+    ox, oy = ORIGIN
+    bands = []
+    for k in reversed(range(BANDS)):
+        pts = []
+        for i in range(0, 360, 4):
+            th = math.radians(i)
+            rk = band_radius(k, th)
+            pts.append(f"{u(ox + rk * math.cos(th))},{u(oy + rk * math.sin(th))}")
+        bands.append(f'    <path d="M{" L".join(pts)} Z" fill="{hexc(COLOURS[k])}"/>')
+    lines = []
+    for k in range(BANDS):
+        pts = []
+        for i in range(0, 360, 4):
+            th = math.radians(i)
+            rk = band_radius(k, th)
+            pts.append(f"{u(ox + rk * math.cos(th))},{u(oy + rk * math.sin(th))}")
+        lines.append(f'M{" L".join(pts)} Z')
+    return "\n".join([
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">',
         '  <defs>',
-        f'    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{hexc(BG_TOP)}"/>'
-        f'<stop offset="1" stop-color="{hexc(BG_BOTTOM)}"/></linearGradient>',
-        f'    <radialGradient id="glow"><stop offset="0" stop-color="{hexc(LESION)}" stop-opacity="0.55"/>'
-        f'<stop offset="1" stop-color="{hexc(LESION)}" stop-opacity="0"/></radialGradient>',
-        '    <clipPath id="tip"><circle cx="{0}" cy="{1}" r="{2}"/></clipPath>'.format(u(tip_centre()[0]), u(tip_centre()[1]), u(TIP_R)),
+        '    <clipPath id="c"><rect width="100" height="100" rx="22"/></clipPath>',
+        '    <radialGradient id="shade" cx="30" cy="28" r="95" gradientUnits="userSpaceOnUse">'
+        '<stop offset="0" stop-color="#fff" stop-opacity="0.18"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>'
+        '<stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient>',
         '  </defs>',
-        '  <rect width="100" height="100" rx="22" fill="url(#bg)"/>',
-    ]
-    for s in scene():
-        kind = s[0]
-        if kind == "ring":
-            (cx, cy), r, w, col = s[1], s[2], s[3], s[4]
-            parts.append(f'  <circle cx="{u(cx)}" cy="{u(cy)}" r="{u(r)}" fill="none" stroke="{hexc(col)}" stroke-width="{u(w)}"/>')
-        elif kind == "glow":
-            (cx, cy), r = s[1], s[2]
-            parts.append(f'  <circle cx="{u(cx)}" cy="{u(cy)}" r="{u(r)}" fill="url(#glow)"/>')
-        elif kind == "disc":
-            (cx, cy), r, col = s[1], s[2], s[3]
-            parts.append(f'  <circle cx="{u(cx)}" cy="{u(cy)}" r="{u(r)}" fill="{hexc(col)}"/>')
-        elif kind == "cap":
-            ax, ay, bx, by = s[1]
-            parts.append(f'  <line x1="{u(ax)}" y1="{u(ay)}" x2="{u(bx)}" y2="{u(by)}" stroke="{hexc(s[3])}" '
-                         f'stroke-width="{u(s[2] * 2)}" stroke-linecap="round"/>')
-        elif kind == "ellipse":
-            (cx, cy), a, b, w, col = s[1], s[2], s[3], s[4], s[5]
-            parts.append(f'  <ellipse cx="{u(cx)}" cy="{u(cy)}" rx="{u(a)}" ry="{u(b)}" fill="none" '
-                         f'stroke="{hexc(col)}" stroke-width="{u(w)}" clip-path="url(#tip)"/>')
-    parts.append('</svg>')
-    return "\n".join(parts) + "\n"
+        '  <g clip-path="url(#c)">',
+        f'    <rect width="100" height="100" fill="{hexc(COLOURS[-1])}"/>',
+        *bands,
+        f'    <path d="{" ".join(lines)}" fill="none" stroke="{hexc(LINE)}" stroke-opacity="{LINE_ALPHA}" '
+        f'stroke-width="{u(LINE_W)}"/>',
+        '    <rect width="100" height="100" fill="url(#shade)"/>',
+        f'    <circle cx="{u(ox)}" cy="{u(oy)}" r="{u(MARK_R)}" fill="#fff"/>',
+        f'    <circle cx="{u(ox)}" cy="{u(oy)}" r="{u(DOT_R)}" fill="{hexc(DOT)}"/>',
+        '  </g>',
+        '</svg>',
+    ]) + "\n"
 
 
 def main():
@@ -188,6 +157,7 @@ def main():
         ("apple-touch-icon.png", 180, 1.0),
         ("icon-192.png", 192, 1.0),
         ("icon-512.png", 512, 1.0),
+        # Android crops maskable icons to its own shape; 0.8 keeps the marker inside the safe zone.
         ("icon-512-maskable.png", 512, 0.8),
     ]
     for name, size, scale in targets:
