@@ -111,8 +111,8 @@ export function parseBackup(text) {
   } catch {
     throw new Error('That file is not valid JSON.');
   }
-  if (data?.format !== BACKUP_FORMAT) throw new Error('That file is not a Mapper Log backup.');
-  if (data.version > BACKUP_VERSION) throw new Error('That backup is from a newer version of Mapper Log. Update this app first.');
+  if (data?.format !== BACKUP_FORMAT) throw new Error('That file is not a Snap Mapper backup.');
+  if (data.version > BACKUP_VERSION) throw new Error('That backup is from a newer version of Snap Mapper. Update this app first.');
   if (!Array.isArray(data.cases) || !Array.isArray(data.events)) throw new Error('The backup is missing its cases or events.');
   const version = data.version === 1 ? 1 : 2;
   const cleaned = data.cases.map((c) => cleanCase(c, version)).filter(Boolean);

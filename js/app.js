@@ -118,7 +118,7 @@ function registerServiceWorker() {
     askVersion(navigator.serviceWorker.controller);
     // First install: nothing to announce. Later: a new version has taken over.
     if (hadController) {
-      showBanner('A new version of Mapper Log is ready. Your cases are kept.', 'Reload now', () => location.reload());
+      showBanner('A new version of Snap Mapper is ready. Your cases are kept.', 'Reload now', () => location.reload());
     }
   });
 }
@@ -130,7 +130,7 @@ async function boot() {
     appEl.replaceChildren(h('section', { class: 'screen' },
       h('h1', null, 'Storage unavailable'),
       h('p', null, String(err?.message ?? err)),
-      h('p', { class: 'muted' }, 'Private Browsing blocks storage. Open Mapper Log from the Home Screen or a normal Safari tab.')));
+      h('p', { class: 'muted' }, 'Private Browsing blocks storage. Open Snap Mapper from the Home Screen or a normal Safari tab.')));
     return;
   }
   store.onChange(() => {

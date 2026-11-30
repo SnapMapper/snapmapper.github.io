@@ -1,6 +1,6 @@
 {
-  "name": "Mapper Log",
-  "short_name": "Mapper Log",
+  "name": "Snap Mapper",
+  "short_name": "Snap Mapper",
   "description": "Tap-to-timestamp case log for cardiac mapping. Local only.",
   "id": "./",
   "start_url": "./",

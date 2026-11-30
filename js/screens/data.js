@@ -55,7 +55,7 @@ function items() {
 function exportXlsx(forceDownload) {
   if (!store.allCases().length) { toast('No cases to export'); return; }
   const bytes = buildXlsx(buildSheets(items()));
-  shareOrDownload(bytes, `mapper-log-${isoDay()}.xlsx`, XLSX_MIME, { forceDownload })
+  shareOrDownload(bytes, `snap-mapper-${isoDay()}.xlsx`, XLSX_MIME, { forceDownload })
     .then(async (r) => {
       if (r === 'cancelled') return;
       await guard(() => markExported('lastXlsxAt'));
@@ -65,7 +65,7 @@ function exportXlsx(forceDownload) {
 
 function exportBackup(forceDownload) {
   const json = makeBackup(items(), dir.directory());
-  shareOrDownload(new TextEncoder().encode(json), `mapper-log-backup-${stampForFile()}.json`, 'application/json', { forceDownload })
+  shareOrDownload(new TextEncoder().encode(json), `snap-mapper-backup-${stampForFile()}.json`, 'application/json', { forceDownload })
     .then(async (r) => {
       if (r === 'cancelled') return;
       await guard(() => markExported('lastBackupAt'));
@@ -256,7 +256,7 @@ function directoryCard(ctx) {
         }, 'Unlock names…'),
       h('button', {
         type: 'button', class: 'btn btn-big',
-        onclick: () => shareOrDownload(new TextEncoder().encode(dir.exportText()), 'mapper-log-sites-operators.json', 'application/json'),
+        onclick: () => shareOrDownload(new TextEncoder().encode(dir.exportText()), 'snap-mapper-sites-operators.json', 'application/json'),
       }, 'Share the list…'),
       h('button', { type: 'button', class: 'btn btn-big', onclick: () => importList(ctx) }, 'Import a list…')));
 }

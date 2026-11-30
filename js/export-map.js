@@ -138,11 +138,13 @@ export function buildSheets(items) {
     || a.when.weekdayNo - b.when.weekdayNo
     || (a.case.id < b.case.id ? -1 : 1));
   const eventRows = sums.flatMap((s) => s.events.map((ev, i) => ({ s, ev, seq: i + 1 })));
-  // Dashboard first; the data sheets are Excel tables (banded, with filter buttons); the numbers
-  // behind the dashboard's charts go last.
-  const [dashboard, chartData] = dashboardSheets(sums);
+  // Dashboard first (charts drawn in cells, so every viewer shows them), then the same figures as
+  // Excel charts; the data sheets are Excel tables (banded, with filter buttons); the numbers
+  // behind the charts go last.
+  const { dashboard, charts, chartData } = dashboardSheets(sums);
   return [
     dashboard,
+    charts,
     { name: CASES_SHEET, table: 'CasesTable', columns: CASE_COLUMNS, rows: sums.map((s) => CASE_COLUMNS.map((c) => c.value(s))) },
     { name: EVENTS_SHEET, table: 'EventsTable', columns: EVENT_COLUMNS, rows: eventRows.map((r) => EVENT_COLUMNS.map((c) => c.value(r))) },
     { name: SUMMARY_SHEET, table: 'SummaryTable', columns: SUMMARY_COLUMNS, rows: summaryRows(sums) },

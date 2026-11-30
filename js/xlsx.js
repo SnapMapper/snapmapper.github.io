@@ -14,7 +14,8 @@
 // values are epoch milliseconds, written as Excel serial numbers in the iPad's local time zone.
 //
 // Styles are plain objects, e.g. { b: true, sz: 14, color: '1F3A5F', fill: 'F2F5F9',
-// numFmt: '0.0', h: 'center', wrap: true, border: 'bottom', borderColor: 'D0D7E2', leftColor }.
+// numFmt: '0.0', h: 'center', wrap: true, border: 'bottom', borderColor: 'D0D7E2', leftColor,
+// edges: { top: 'medium FFFFFF' } }.
 //
 // A chart: { type: 'col' | 'bar' | 'doughnut', title, stacked, from: [col, row], to: [col, row],
 //   categories: { ref, values }, series: [{ name, ref, values, color, pointColors }],
@@ -181,10 +182,16 @@ function styleBook() {
       + `<color rgb="FF${st.color ?? '262626'}"/><name val="${FONT}"/><family val="2"/></font>`);
     const fill = st.fill ? add(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${st.fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
     let border = 0;
-    if (st.border) {
+    if (st.border || st.edges || st.leftColor) {
       const line = `<color rgb="FF${st.borderColor ?? 'D0D7E2'}"/>`;
       const side = (name) => {
-        // leftColor: a thick coloured left edge (a colour key on a table row's label).
+        // edges: { top: 'medium FFFFFF', ... } sets single sides (white edges turn filled
+        // cells into separate bars). leftColor: a thick coloured left edge, a colour key.
+        const edge = st.edges?.[name];
+        if (edge) {
+          const [style, color] = edge.split(' ');
+          return `<${name} style="${style}"><color rgb="FF${color}"/></${name}>`;
+        }
         if (name === 'left' && st.leftColor) return `<left style="thick"><color rgb="FF${st.leftColor}"/></left>`;
         return st.border === 'all' || st.border === name
           ? `<${name} style="${st.borderStyle ?? 'thin'}">${line}</${name}>` : `<${name}/>`;

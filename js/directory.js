@@ -153,7 +153,7 @@ export function clean(d) {
 export async function importText(text) {
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('That file is not valid JSON.'); }
-  if (data?.format !== FORMAT) throw new Error('That file is not a Mapper Log site and operator list.');
+  if (data?.format !== FORMAT) throw new Error('That file is not a Snap Mapper site and operator list.');
   const d = clean(data);
   if (!d) throw new Error('The list in that file is damaged.');
   lock();

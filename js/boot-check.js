@@ -12,7 +12,7 @@
     var box = document.createElement('section');
     box.className = 'screen';
     var h = document.createElement('h1');
-    h.textContent = 'Mapper Log didn’t start';
+    h.textContent = 'Snap Mapper didn’t start';
     var p1 = document.createElement('p');
     p1.textContent = 'Usually this means the browser kept some old files after an update. Your cases are not affected.';
     var p2 = document.createElement('p');

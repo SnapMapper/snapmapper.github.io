@@ -1,4 +1,4 @@
-# Mapper Log
+# Snap Mapper
 
 A tap-to-timestamp case log for cardiac mapping, built for an iPad in the lab. Pick the procedure
 type, then tap one large tile whenever something happens; the app records the wall-clock time.
@@ -27,7 +27,7 @@ on reload.
 
 ## Install on an iPad
 
-Mapper Log is hosted at **https://snapmapper.github.io** (GitHub Pages, organisation
+Snap Mapper is hosted at **https://snapmapper.github.io** (GitHub Pages, organisation
 `SnapMapper`, repository `snapmapper.github.io`). It has an address of its own, so no other site
 can read the cases it stores on an iPad.
 
@@ -193,26 +193,27 @@ Cases and events live in IndexedDB (`mapper-log`) on that iPad, in that browser 
 
 ## Excel export
 
-**Data → Share Excel file** (or Download) writes `mapper-log-YYYY-MM-DD.xlsx` in the browser: a
+**Data → Share Excel file** (or Download) writes `snap-mapper-YYYY-MM-DD.xlsx` in the browser: a
 small zip writer (stored entries) plus SpreadsheetML, with no library. Sheets, in order:
-Dashboard, Cases, Events, Summary, Chart data.
+Dashboard, Charts, Cases, Events, Summary, Chart data. Everything is in Arial, which every Mac,
+PC and iPad has (Calibri isn't on iPads, where Numbers would show Times New Roman).
 
 Sheet **Dashboard** (opens first). It is laid out like the Sphere-360 data feedback dashboard: a
-dense grid of boxed tables and charts that prints one landscape page wide, in Arial (which every
-Mac, PC and iPad has). Times read as m:ss (minutes:seconds), with mean ± SD in one cell.
+dense grid of tiles, boxed tables and charts that prints one landscape page wide. Its charts are
+**drawn with coloured cells**, not Excel chart objects: the iPad and iPhone preview (Quick Look,
+used by Files, Mail and Messages) draws no charts or pictures, only cell colours, so cell-drawn
+charts show everywhere. Times are written as m:ss text for the same reason (Quick Look misreads
+Excel's [m]:ss format).
 - tiles: ended cases, cases per procedure type, operators, sites, median room time, share of
   cases submitted to the registry
-- **Key figures**: each measure with cases, median and mean ± SD; **Best so far**: fastest room
-  time, shortest LA dwell, lowest fluoro, fewest lesions
-- **Case stages** (prep, to ablation, ablation, closing, exit: median and mean ± SD) and **By
-  procedure type** (medians of room time, LA dwell and fluoro)
-- native Excel charts: cases per month by procedure type; stage times per case, stacked and
-  grouped by operator (the latest 40 cases); average time per stage; cases by operator; average
-  stage times by operator; disease treated; cases by site; cases by weekday; sedation
+- **Key figures** (cases, median, mean ± SD), **Best so far**, **Case stages** and **By
+  procedure type** tables
+- charts: cases per month by procedure type; median room time by procedure type; stage times
+  per case, stacked and grouped by operator (the latest 40 cases); average time per stage;
+  average stage times by operator; disease treated; sedation; cases by operator, site and weekday
 
-The dashboard counts ended cases only. Its figures are worked out when the file is made; the
-numbers behind the charts are on the **Chart data** sheet (in minutes), so the charts stay
-editable.
+Sheet **Charts**: the same figures as native Excel charts, for work in Excel or Numbers. Sheet
+**Chart data** holds the numbers behind them, in minutes. The dashboard counts ended cases only.
 
 Sheet **Cases**, one row per case (an Excel table with filter buttons, like Events and Summary):
 
