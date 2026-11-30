@@ -364,7 +364,17 @@ function doLesion(mark) {
   const now = Date.now();
   if (now - lastAblationAt < 600) return; // a double tap shouldn't record two marks
   lastAblationAt = now;
-  stamp(c, { kind: 'lesion', mark }, `lesion:${mark}`, 'ablation');
+  const id = uuid();
+  // Last lesion means ablation has stopped: end any lesion set still running, at the same
+  // moment, linked to this mark so Undo of Last lesion brings the set back.
+  if (mark === 'last') {
+    const sets = summarize(c, store.eventsOf(c.id)).sets;
+    for (const [key, st] of Object.entries(sets)) {
+      if (st.start == null || st.end != null) continue;
+      guard(() => store.addEvent(c.id, { kind: 'set', set: key, phase: 'end', time: now, auto: true, causedBy: id }));
+    }
+  }
+  stamp(c, { kind: 'lesion', mark, id }, `lesion:${mark}`, 'ablation');
 }
 
 function doNext() {

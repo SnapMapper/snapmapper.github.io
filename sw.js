@@ -4,7 +4,7 @@
 // launch, see the change, cache the new files under a new name and delete the old cache.
 // Case data lives in IndexedDB and is never touched here.
 
-const VERSION = '1.8.1';
+const VERSION = '1.8.2';
 const CACHE_PREFIX = 'mapper-log-';
 const CACHE = CACHE_PREFIX + VERSION;
 
