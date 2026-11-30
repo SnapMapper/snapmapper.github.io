@@ -34,7 +34,9 @@ const TILE_LABEL = {
   fluoro: 'Median fluoroscopy time',
 };
 
-const fmtSd = (sd) => (sd == null ? '' : ` ± ${sd < 10 ? sd.toFixed(1) : Math.round(sd)} min`);
+// Non-breaking spaces keep each number with its unit: the line can only wrap before the "±".
+const NB = '\u00a0';
+const fmtSd = (sd) => (sd == null ? '' : ` ±${NB}${sd < 10 ? sd.toFixed(1) : Math.round(sd)}${NB}min`);
 
 // Filter state survives moving between screens.
 let period = '6';
@@ -117,10 +119,11 @@ export function render(ctx) {
     countDelta != null
       ? h('div', { class: 'stat-delta' }, `${countDelta >= 0 ? '+' : '−'}${Math.abs(countDelta)} vs the ${p.label} before`)
       : h('div', { class: 'stat-delta' }, `since ${monthLabel(firstMonth)}`),
-    procedure === 'all' && procs.length > 1 ? [
+    // Four parts, like every tile, so they share rows (see .stat-grid in the CSS).
+    h('div', { class: 'stat-mix' }, procedure === 'all' && procs.length > 1 ? [
       thinBar(procs.map((pr) => ({ key: procClass(pr), value: cur.filter((x) => x.case.procedure === pr).length, title: pr }))),
       legend(procs.map((pr) => ({ key: procClass(pr), label: `${pr} ${cur.filter((x) => x.case.procedure === pr).length}` }))),
-    ] : null);
+    ] : null));
 
   const tiles = TILES.map((m) => {
     const st = stats(ended.map(m.value));
@@ -134,7 +137,8 @@ export function render(ctx) {
       h('div', { class: 'stat-row' },
         h('div', { class: 'tile-value' }, fmtMin(med)),
         sparkline(monthly)),
-      st.mean != null ? h('div', { class: 'stat-mean' }, `mean ${fmtMin(st.mean)}${fmtSd(st.sd)}`) : null,
+      // Always four parts (label, value, mean, count) so the rows line up across tiles.
+      h('div', { class: 'stat-mean' }, st.mean != null ? `mean ${fmtMin(st.mean).replace(/ /g, NB)}${fmtSd(st.sd)}` : ''),
       diff != null && Math.round(diff) !== 0
         ? h('div', { class: ['stat-delta', diff < 0 ? 'is-good' : 'is-worse'] },
           `${diff < 0 ? '↓' : '↑'} ${Math.abs(Math.round(diff))} min ${diff < 0 ? 'faster' : 'slower'} than before`)
