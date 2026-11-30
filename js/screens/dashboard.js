@@ -9,7 +9,8 @@ import {
 import { summaryRows } from '../export-map.js';
 import * as dir from '../directory.js';
 import * as store from '../store.js';
-import { h, segmented } from '../ui.js';
+import { h, segmented, sheet } from '../ui.js';
+import { icon } from '../icons.js';
 import {
   chartCard, stackedColumns, stripPlot, phaseBars, columns, sparkline, thinBar, legend,
   procClass, fmtMin,
@@ -80,14 +81,7 @@ export function render(ctx) {
     return { ...sum, when: caseWhen(c, sum.events) };
   });
 
-  const filterRow = h('div', { class: 'viz-filters' },
-    segmented(PERIODS.map((p) => ({ key: p.key, label: p.label })), period, (k) => { period = k; ctx.refresh(); }, 'seg-filter'),
-    h('div', { class: 'chip-row', role: 'radiogroup', 'aria-label': 'Procedure type' },
-      [{ key: 'all', label: 'All types' }, ...PROCEDURES.map((p) => ({ key: p, label: p }))].map((o) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(o.key === procedure),
-        class: ['chip', o.key === procedure && 'is-on'],
-        onclick: () => { procedure = o.key; ctx.refresh(); },
-      }, o.key !== 'all' ? h('span', { class: ['viz-key', procClass(o.key)] }) : null, o.label))));
+  const filterRow = filterBar(ctx, everything);
 
   if (!everything.length) {
     return h('section', { class: 'screen dash' },
@@ -297,30 +291,79 @@ export function render(ctx) {
   return h('section', { class: 'screen dash' },
     h('div', { class: 'dash-head' }, h('h1', null, 'Dashboard'), exportReminder(ctx)),
     filterRow,
-    extraFilters(ctx, everything),
     h('div', { class: 'stat-grid' }, hero, tiles),
     h('div', { class: 'viz-grid' }, perMonth.card, strip.card, phasesCard.card, mix, weekday.card, attention, recent),
     table);
 }
 
-/** Second filter row: disease, sedation, site, operator (only the ones that have data). */
-function extraFilters(ctx, everything) {
-  const group = (key, label, options, labelOf) => {
-    const present = options.filter((o) => everything.some((x) => x.case[key] === o));
-    if (!present.length) return null;
-    return h('div', { class: 'chip-row', role: 'radiogroup', 'aria-label': label },
-      h('span', { class: 'who-label' }, label),
-      [null, ...present].map((o) => h('button', {
-        type: 'button', role: 'radio', 'aria-checked': String(extra[key] === o),
-        class: ['chip', 'chip-small', extra[key] === o && 'is-on'],
-        onclick: () => { extra[key] = o; ctx.refresh(); },
-      }, o == null ? 'All' : (labelOf ? labelOf(o) : o))));
-  };
-  const groups = [
-    group('disease', 'Disease', DISEASES),
-    group('sedation', 'Sedation', SEDATIONS),
-    group('site', 'Site', dir.codes('sites'), dir.label),
-    group('operator', 'Operator', dir.codes('operators'), dir.label),
-  ].filter(Boolean);
-  return groups.length ? h('div', { class: 'viz-filters viz-filters-extra' }, groups) : null;
+// ---- Filters: the period, then one equal-width dropdown per field ----
+// Each dropdown shows its current value and opens a short list. Fields with no data are left
+// out (no sites until a list is set up, and so on). One line underneath says what's filtered.
+
+const FIELDS = [
+  { key: 'procedure', label: 'Type', all: 'All', allLong: 'All types', options: () => PROCEDURES },
+  { key: 'disease', label: 'Disease', all: 'All', allLong: 'All diseases', options: () => DISEASES },
+  { key: 'sedation', label: 'Sedation', all: 'All', allLong: 'Any sedation', options: () => SEDATIONS },
+  { key: 'site', label: 'Site', all: 'All', allLong: 'All sites', options: () => dir.codes('sites'), name: (c) => dir.nameOf(c) },
+  { key: 'operator', label: 'Operator', all: 'All', allLong: 'All operators', options: () => dir.codes('operators'), name: (c) => dir.nameOf(c) },
+];
+
+const getFilter = (key) => (key === 'procedure' ? (procedure === 'all' ? null : procedure) : extra[key]);
+function setFilter(key, value) {
+  if (key === 'procedure') procedure = value ?? 'all';
+  else extra[key] = value;
+}
+const valueText = (f, v) => (v == null ? f.all : f.name?.(v) ? `${v} · ${f.name(v)}` : v);
+
+function pickSheet(ctx, f, present, everything) {
+  const current = getFilter(f.key);
+  const count = (v) => everything.filter((x) => (v == null ? true : x.case[f.key] === v)).length;
+  sheet((close) => {
+    const row = (v) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(v === current),
+      class: ['pick-row', v === current && 'is-on'],
+      onclick: () => { close(); setFilter(f.key, v); ctx.refresh(); },
+    },
+    h('span', { class: 'pick-check' }, v === current ? icon('check') : null),
+    f.key === 'procedure' && v != null ? h('span', { class: ['viz-key', procClass(v)] }) : null,
+    h('span', { class: 'pick-name' },
+      v != null && f.name?.(v) ? [h('strong', null, v), ' ', h('span', null, f.name(v))] : (v ?? f.allLong)),
+    h('span', { class: 'pick-count' }, `${count(v)} case${count(v) === 1 ? '' : 's'}`));
+    return h('div', { class: 'sheet-body' },
+      h('h2', null, f.label),
+      h('div', { class: 'pick-list', role: 'radiogroup', 'aria-label': f.label }, [null, ...present].map(row)),
+      h('div', { class: 'sheet-actions' }, h('button', { type: 'button', class: 'btn btn-big', onclick: close }, 'Cancel')));
+  });
+}
+
+function filterBar(ctx, everything) {
+  const fields = FIELDS.map((f) => ({ f, present: f.options().filter((o) => everything.some((x) => x.case[f.key] === o)) }))
+    .filter(({ present }) => present.length);
+  const active = fields.filter(({ f }) => getFilter(f.key) != null);
+  const pills = fields.map(({ f, present }) => {
+    const v = getFilter(f.key);
+    return h('button', {
+      type: 'button', class: ['filter-pick', v != null && 'is-on'], 'aria-haspopup': 'dialog',
+      'aria-label': `${f.label}: ${valueText(f, v)}. Change`,
+      onclick: () => pickSheet(ctx, f, present, everything),
+    },
+    h('span', { class: 'filter-pick-text' },
+      h('span', { class: 'filter-pick-label' }, f.label),
+      h('span', { class: 'filter-pick-value' },
+        f.key === 'procedure' && v != null ? h('span', { class: ['viz-key', procClass(v)] }) : null,
+        // Codes only here (S1, OP3): the line underneath gives the full name.
+        h('span', { class: 'filter-pick-ellipsis' }, v ?? f.all))),
+    h('span', { class: 'filter-pick-chev', 'aria-hidden': 'true' }, '▾'));
+  });
+  return h('div', { class: 'dash-filters-wrap' },
+    h('div', { class: 'dash-filters' },
+      segmented(PERIODS.map((p) => ({ key: p.key, label: p.label })), period, (k) => { period = k; ctx.refresh(); }, 'seg-filter'),
+      h('div', { class: 'filter-picks' }, pills)),
+    active.length ? h('div', { class: 'filter-summary' },
+      h('span', { class: 'muted' }, 'Showing only '),
+      h('span', null, active.map(({ f }) => valueText(f, getFilter(f.key))).join(' · ')),
+      h('button', {
+        type: 'button', class: 'link-btn',
+        onclick: () => { active.forEach(({ f }) => setFilter(f.key, null)); ctx.refresh(); },
+      }, 'Clear all')) : null);
 }

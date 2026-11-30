@@ -134,10 +134,11 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
   room time, and anything missing ("Close not stamped", "Affera totals not entered"). Filter by
   procedure type or **Needs attention**. Open a case to edit it; **Reopen live** and **Delete case**
   (with a confirm) sit at the top, beside the title, on that screen and right after End case.
-- **Dashboard** (between cases, never during one). Filters at the top (3 / 6 / 12 months or all
-  time, and procedure type) scope everything:
-  - a second filter row for disease, sedation, site and operator (like the data-feedback
-    workbook's slicers)
+- **Dashboard** (between cases, never during one). One filter bar at the top scopes everything:
+  the period (3 / 6 / 12 months or all time), then five equal boxes for procedure type, disease,
+  sedation, site and operator (like the data-feedback workbook's slicers). Each box shows its
+  current choice and opens a short list with case counts; boxes with no data are left out. When
+  any filter is on, a line underneath names them, with **Clear all**.
   - case count with the procedure mix, and median room time, procedure time, LA dwell,
     first → last ablation and fluoroscopy time, each with mean ± SD, a monthly trend line, and
     the change against the previous period
@@ -210,7 +211,7 @@ For showing the app to someone (Data tab → **Start demo mode**). It switches t
 database, `mapper-log-demo`, filled with three whole months of made-up cases (`js/demo.js`): about
 20 a month, weekdays only, Affera, PFA, Cryo and Focal Cryo, some in Advanced mode with lesion sets,
 a few notes and a couple with a missing stamp for **Needs attention**. It also gets a made-up site
-and operator list (password `demo-demo`, unlocked for the session) and the code `DEMO`. Older demo
+and operator list (password `demo-demo`, unlocked on every demo launch) and the code `DEMO`. Older demo
 cases are anonymised like real ones.
 
 The nav bar and the live screen say **Demo**, and exported files are named `snap-mapper-DEMO-…`.

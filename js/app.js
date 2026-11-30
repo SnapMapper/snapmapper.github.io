@@ -162,10 +162,14 @@ function registerServiceWorker() {
 }
 
 // Fill the demo database once with about 3 months of made-up cases, a made-up site and operator
-// list (unlocked for this session) and the code DEMO. Older cases are anonymised straight after,
+// list (unlocked on every demo launch) and the code DEMO. Older cases are anonymised straight after,
 // like real ones, by the purge in boot().
 async function seedDemo() {
-  if (store.getMeta('demoSeeded')) return;
+  if (store.getMeta('demoSeeded')) {
+    // The made-up list's names show straight away on every launch, for showing the app.
+    if (dir.supported() && dir.directory() && !dir.isUnlocked()) await dir.unlock(DEMO_PASSWORD).catch(() => {});
+    return;
+  }
   appEl.replaceChildren(h('p', { class: 'loading' }, 'Setting up the demo cases…'));
   const { cases, events } = generate();
   await store.replaceAll(cases, events);
