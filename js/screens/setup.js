@@ -4,12 +4,11 @@
 
 import * as store from '../store.js';
 import { h, guard, toast } from '../ui.js';
-import { ipadSideControl } from './start.js';
 import { directoryCard } from './data.js';
 import * as dir from '../directory.js';
 import { icon } from '../icons.js';
 
-const STEPS = ['welcome', 'keep', 'code', 'list', 'side'];
+const STEPS = ['welcome', 'keep', 'code', 'list'];
 let step = 0;
 let persisted = null; // null: not asked this session; true / false: the browser's answer
 
@@ -46,12 +45,11 @@ function welcome() {
   const warn = isAppleTouch() && !isHomeScreenApp();
   return [
     h('h1', null, 'Set up Snap Mapper'),
-    h('p', { class: 'setup-lead' }, 'Four quick settings before your first case. Each one can be skipped and changed later on the Data tab.'),
+    h('p', { class: 'setup-lead' }, 'Three quick settings before your first case. Each one can be skipped and changed later on the Data tab.'),
     h('ol', { class: 'setup-list' },
       h('li', null, 'Keep data on this iPad'),
       h('li', null, 'This iPad’s code'),
-      h('li', null, 'Sites and operators'),
-      h('li', null, 'Where this iPad sits')),
+      h('li', null, 'Sites and operators')),
     h('p', { class: 'muted' }, 'Moving from another iPad? Skip setup, then use Restore on the Data tab: the backup brings its cases and site and operator list with it.'),
     warn ? h('div', { class: 'setup-warn' },
       h('strong', null, 'Open Snap Mapper from the Home Screen first.'),
@@ -108,17 +106,9 @@ function list(ctx) {
   ];
 }
 
-function side(ctx) {
-  return [
-    h('h1', null, 'Where this iPad sits'),
-    h('p', { class: 'setup-lead' }, 'During a case the Ablation button sits on the edge nearest you, so you can tap it without reaching across the screen.'),
-    h('section', { class: 'card' }, ipadSideControl(ctx)),
-  ];
-}
-
 export function render(ctx) {
   const key = STEPS[step];
-  const body = { welcome, keep, code, list, side }[key](ctx);
+  const body = { welcome, keep, code, list }[key](ctx);
   const last = step === STEPS.length - 1;
 
   const saveCode = async () => {
@@ -144,7 +134,6 @@ export function render(ctx) {
     keep: persisted === true,
     code: !!store.getMeta('deviceLabel'),
     list: !!dir.directory(),
-    side: !!store.getMeta('ipadSide'),
   }[key];
 
   return h('section', { class: 'screen setup' },
@@ -157,7 +146,7 @@ export function render(ctx) {
     h('div', { class: 'setup-actions' },
       step > 0 ? h('button', { type: 'button', class: 'btn btn-big btn-ghost', onclick: back }, 'Back') : h('span'),
       h('div', { class: 'btn-row' },
-        step > 0 && !filled && key !== 'side' ? h('button', { type: 'button', class: 'btn btn-big', onclick: skip }, 'Skip for now') : null,
+        step > 0 && !filled ? h('button', { type: 'button', class: 'btn btn-big', onclick: skip }, 'Skip for now') : null,
         h('button', { type: 'button', class: 'btn btn-big btn-primary', onclick: next },
           step === 0 ? 'Start setup' : last ? 'Finish' : 'Next'))),
     step === 0 ? h('p', { class: 'setup-skip' }, h('button', { type: 'button', class: 'link-btn', onclick: () => finish(ctx) }, 'Skip setup')) : null);

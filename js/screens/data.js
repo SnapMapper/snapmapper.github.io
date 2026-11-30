@@ -368,7 +368,7 @@ export function render(ctx) {
 
     h('section', { class: 'group card' },
       h('h3', null, 'Setup'),
-      h('p', { class: 'muted' }, 'Walk through the first-run steps again: keep data, this iPad’s code, sites and operators, and where the iPad sits.'),
+      h('p', { class: 'muted' }, 'Walk through the first-run steps again: keep data, this iPad’s code, and sites and operators.'),
       h('button', { type: 'button', class: 'btn', onclick: () => restartSetup(ctx) }, 'Run setup again')),
 
     h('section', { class: 'group card' },

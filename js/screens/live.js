@@ -324,10 +324,20 @@ function farZone(ctx, c, sum) {
         onclick: () => { openNote(c); },
       }, icon('pencil'), sum.noteCount ? `Note (${sum.noteCount})` : 'Note'));
 
+  // Where the iPad sits, changeable mid-case if it has to move. Flipping it swaps the layout so
+  // Ablation stays on the edge nearest the mapper; it doesn't end a running map.
+  const ipadCtl = h('div', { class: 'far-ipad', dataset: { keepMap: '1' } },
+    h('div', { class: 'zone-label' }, 'This iPad is on my'),
+    segmented([{ key: 'left', label: 'Left' }, { key: 'right', label: 'Right' }], ipadSide(), (k) => {
+      if (k === ipadSide()) return;
+      guard(() => store.setMeta('ipadSide', k)).then(() => ctx.refresh());
+    }, 'seg-wide seg-case-side seg-ipad'));
+
   return h('aside', { class: 'zone zone-far' },
     head,
     undoBtn,
     middle,
+    ipadCtl,
     h('button', { type: 'button', class: 'btn btn-end', onclick: () => endCase(ctx, c) }, icon('stop'), 'End case'));
 }
 

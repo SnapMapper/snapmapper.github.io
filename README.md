@@ -35,13 +35,12 @@ can read the cases it stores on an iPad.
 2. Share button → **Add to Home Screen** → Add.
 3. Open it once from the Home Screen while online. Every file is cached on that first launch;
    after that it works in airplane mode.
-4. The first launch opens **Setup**, four short steps that can each be skipped:
+4. The first launch opens **Setup**, three short steps that can each be skipped:
    - **Keep data on this iPad** asks Safari not to clear storage when the iPad runs low on space
      (Safari normally agrees for Home Screen apps).
    - **This iPad's code** is the word stamped on each case as "Source"; **Suggest one** offers a
      neutral word.
    - **Sites and operators** imports the team's encrypted list, or creates it on the first iPad.
-   - **Where this iPad sits** puts Ablation on the edge nearest the mapper.
 
    Setup shows only on an iPad with no cases that hasn't finished it. Everything in it can be
    changed later on the **Data** tab, which also has **Run setup again**. Opened in a Safari tab
@@ -65,7 +64,7 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
 
 - **New case**: step 1, the case side: Left (transseptal) for any case that crosses into the LA, including PVI plus a CTI line, or Right only (Left is preselected); step 2, tap Affera, PFA, Cryo
   or Focal Cryo, which starts the case. Each procedure card shows its colour and this month's
-  count. Below: **This iPad is on my Left / Right** (set once), the last case, and this iPad's
+  count. Below: **This iPad is on my Left / Right** (also on the live screen), the last case, and this iPad's
   code.
 - **Live screen**: three zones, mirrored by where the iPad sits so the busiest target is
   nearest you. The reasoning is in [docs/live-layout-audit.md](docs/live-layout-audit.md).
@@ -102,6 +101,8 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
     - **Undo last tap**, which names what it will remove
     - the last 4 taps (tap one to correct it), and **All taps**
     - **Note**
+    - **This iPad is on my Left / Right**: if the iPad has to move mid-case, flip it and the
+      layout mirrors so Ablation stays nearest you. It doesn't end a running map.
     - **End case**
     - **Menu**: the navigation bar is hidden during a case.
 - **Confirmation**: the tapped zone pulses once. With **Confirmation sound** on (Data tab), each

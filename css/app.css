@@ -789,3 +789,7 @@ body.is-setup .nav { display: none; }
 }
 .setup-skip { text-align: center; margin-top: 18px; }
 .link-btn { background: none; border: 0; color: var(--muted); font-size: 16px; text-decoration: underline; min-height: 44px; padding: 0 12px; }
+
+/* Where the iPad sits, on the live screen: quiet, near End case, away from the main targets. */
+.far-ipad { display: flex; flex-direction: column; gap: 4px; }
+.seg-ipad .seg-btn { min-height: 48px; }
