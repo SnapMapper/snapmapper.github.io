@@ -57,7 +57,7 @@ sh tools/publish.sh "What changed"
 
 It publishes the committed files, minus `BRIEF.md` and `.claude/`, under the GitHub no-reply
 address. Installed copies notice on their next online launch, and also when the app comes back to the
-screen or every hour while it stays open (at most every 10 minutes, only when online). They cache
+screen or every hour while it stays open (at most once a minute, only when online). They cache
 the new files, delete the old ones and show "A new version is ready" with **Reload now**. Case data is in IndexedDB, which updates never touch.
 
 ## Using it

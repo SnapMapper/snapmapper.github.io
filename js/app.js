@@ -115,9 +115,11 @@ function askVersion(worker) {
 
 // iPadOS often resumes a Home Screen app instead of starting it again, and the browser only
 // checks for a new version on a fresh start. So also check whenever the app comes back to the
-// screen, and hourly while it stays open: at most every 10 minutes, and only when online.
+// screen (iPadOS signals this in different ways, so listen to all of them), when the connection
+// returns, and hourly while it stays open. The check fetches one small file; a minute between
+// checks only stops the several return signals from each fetching it. Only when online.
 // A new version found this way shows the same "new version is ready" banner.
-const UPDATE_GAP_MS = 10 * 60000;
+const UPDATE_GAP_MS = 60000;
 
 function watchForUpdates(reg) {
   let lastCheck = Date.now();
@@ -127,6 +129,8 @@ function watchForUpdates(reg) {
     reg.update().catch(() => {});
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  window.addEventListener('pageshow', check);
+  window.addEventListener('focus', check);
   window.addEventListener('online', check);
   setInterval(check, 3600000);
 }
