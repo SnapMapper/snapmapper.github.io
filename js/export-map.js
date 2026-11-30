@@ -13,6 +13,7 @@ import {
   MILESTONES, DURATIONS, LESION_SETS, PROCEDURES, sideLabel, summarize, anonymise, caseWhen, referenceOf,
   usesLesionMarks, stats,
 } from './model.js';
+import { dashboardSheets } from './export-dashboard.js';
 
 export const CASES_SHEET = 'Cases';
 export const EVENTS_SHEET = 'Events';
@@ -137,9 +138,14 @@ export function buildSheets(items) {
     || a.when.weekdayNo - b.when.weekdayNo
     || (a.case.id < b.case.id ? -1 : 1));
   const eventRows = sums.flatMap((s) => s.events.map((ev, i) => ({ s, ev, seq: i + 1 })));
+  // Dashboard first; the data sheets are Excel tables (banded, with filter buttons); the numbers
+  // behind the dashboard's charts go last.
+  const [dashboard, chartData] = dashboardSheets(sums);
   return [
-    { name: CASES_SHEET, columns: CASE_COLUMNS, rows: sums.map((s) => CASE_COLUMNS.map((c) => c.value(s))) },
-    { name: EVENTS_SHEET, columns: EVENT_COLUMNS, rows: eventRows.map((r) => EVENT_COLUMNS.map((c) => c.value(r))) },
-    { name: SUMMARY_SHEET, columns: SUMMARY_COLUMNS, rows: summaryRows(sums) },
+    dashboard,
+    { name: CASES_SHEET, table: 'CasesTable', columns: CASE_COLUMNS, rows: sums.map((s) => CASE_COLUMNS.map((c) => c.value(s))) },
+    { name: EVENTS_SHEET, table: 'EventsTable', columns: EVENT_COLUMNS, rows: eventRows.map((r) => EVENT_COLUMNS.map((c) => c.value(r))) },
+    { name: SUMMARY_SHEET, table: 'SummaryTable', columns: SUMMARY_COLUMNS, rows: summaryRows(sums) },
+    chartData,
   ];
 }

@@ -42,6 +42,48 @@ const events = [
   ev('case-2', 335, { kind: 'ablation' }),
   ev('case-2', 340, { kind: 'ablation' }),
 ];
-const items = [c1, c2].map((c) => ({ case: c, events: events.filter((e) => e.caseId === c.id) }));
+let items = [c1, c2].map((c) => ({ case: c, events: events.filter((e) => e.caseId === c.id) }));
+
+// --demo N: N made-up ended cases over the last few months, to see the Dashboard sheet filled in.
+const demo = process.argv.indexOf('--demo');
+if (demo > 0) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const around = (mean, spread) => Math.max(1, mean + (rnd() + rnd() + rnd() - 1.5) * spread);
+  items = [];
+  for (let i = 0; i < Number(process.argv[demo + 1] ?? 40); i += 1) {
+    const procedure = pick(['Affera', 'Affera', 'Affera', 'PFA', 'Cryo', 'Focal Cryo']);
+    const day = new Date(2026, 6 + Math.floor(rnd() * 5), 1 + Math.floor(rnd() * 27), 8).getTime();
+    const right = procedure === 'Focal Cryo' && rnd() < 0.5;
+    const id = `demo-${i}`;
+    let t = 0;
+    const evs = [];
+    const add = (fields) => evs.push({ id: `${id}-${evs.length}`, caseId: id, createdAt: day + t * min, time: day + t * min, ...fields });
+    add({ kind: 'milestone', milestone: 'patientOnTable' });
+    t += around(22, 10); add({ kind: 'milestone', milestone: 'cut' });
+    if (!right) { t += around(12, 6); add({ kind: 'milestone', milestone: 'transseptalPuncture' }); }
+    t += around(15, 8);
+    if (procedure === 'Affera') add({ kind: 'lesion', mark: 'first' }); else add({ kind: 'ablation' });
+    t += around(procedure === 'Affera' ? 38 : 25, 14);
+    if (procedure === 'Affera') add({ kind: 'lesion', mark: 'last' }); else add({ kind: 'ablation' });
+    if (!right) { t += around(6, 3); add({ kind: 'milestone', milestone: 'laWithdrawal' }); }
+    t += around(5, 3); add({ kind: 'milestone', milestone: 'equipmentOut' });
+    t += around(8, 4); add({ kind: 'milestone', milestone: 'close' });
+    t += around(10, 5); add({ kind: 'milestone', milestone: 'patientOffTable' });
+    items.push({
+      case: {
+        id, procedure, side: right ? 'right' : 'left', status: 'ended', startedAt: day, endedAt: day + t * min,
+        mode: 'basic', outcome: 'Completed', disease: rnd() < 0.85 ? pick(['PAF', 'PAF', 'PersAF', 'Other']) : null,
+        sedation: pick(['GA', 'GA', 'Sedation']), registrySubmitted: rnd() < 0.7, site: pick(['S1', 'S1', 'S2', 'S3']),
+        operator: pick(['OP1', 'OP2', 'OP3', 'OP4', 'OP5']), fluoroSeconds: Math.round(around(300, 200)),
+        lesionTotal: procedure === 'Affera' ? Math.round(around(180, 80)) : null,
+        ablationSeconds: procedure === 'Affera' ? Math.round(around(1000, 400)) : null,
+        createdAt: day, updatedAt: day,
+      },
+      events: evs,
+    });
+  }
+}
 writeFileSync(out, buildXlsx(buildSheets(items)));
 console.log('wrote', out);

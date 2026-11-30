@@ -4,7 +4,7 @@
 // launch, see the change, cache the new files under a new name and delete the old cache.
 // Case data lives in IndexedDB and is never touched here.
 
-const VERSION = '1.8.2';
+const VERSION = '1.9.0';
 const CACHE_PREFIX = 'mapper-log-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -22,6 +22,7 @@ const FILES = [
   'js/share.js',
   'js/xlsx.js',
   'js/export-map.js',
+  'js/export-dashboard.js',
   'js/edit-event.js',
   'js/sound.js',
   'js/charts.js',
