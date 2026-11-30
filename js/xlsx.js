@@ -17,7 +17,7 @@
 // numFmt: '0.0', h: 'center', wrap: true, border: 'bottom', borderColor: 'D0D7E2', leftColor,
 // edges: { top: 'medium FFFFFF' } }.
 //
-// A chart: { type: 'col' | 'bar' | 'doughnut', title, stacked, from: [col, row], to: [col, row],
+// A chart: { type: 'col' | 'bar' | 'line' | 'doughnut', title, stacked, gap (bar gap %), from: [col, row], to: [col, row],
 //   categories: { ref, values }, series: [{ name, ref, values, color, pointColors }],
 //   legend, labels, numFmt, rotate (category labels slanted at 45°), small (smaller
 //   category labels) }. `ref` is a range on another sheet (see range()); `values` are the same
@@ -379,9 +379,19 @@ function chartXml(ch) {
         + (ch.labels && !ch.stacked ? dLbls({ pos: 'outEnd', fmt: ch.numFmt }) : '')
         + `${cat}<c:val>${numRef(s.ref, s.values, ch.numFmt)}</c:val></c:ser>`;
     }).join('');
-    plot = `<c:barChart><c:barDir val="${horizontal ? 'bar' : 'col'}"/><c:grouping val="${ch.stacked ? 'stacked' : 'clustered'}"/><c:varyColors val="0"/>`
-      + `${series}<c:gapWidth val="${ch.stacked ? 55 : 70}"/>${ch.stacked ? '<c:overlap val="100"/>' : ''}`
-      + '<c:axId val="500001"/><c:axId val="500002"/></c:barChart>'
+    // A line: one series of points joined, markers on (e.g. a monthly median).
+    const lineSeries = () => ch.series.map((s, i) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(s.nameRef, [s.name])}</c:tx>`
+      + `<c:spPr><a:ln w="28575" cap="rnd">${solid(s.color)}<a:round/></a:ln></c:spPr>`
+      + `<c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr>${solid(s.color)}<a:ln w="9525">${solid('FFFFFF')}</a:ln></c:spPr></c:marker>`
+      + (ch.labels ? dLbls({ pos: 't', fmt: ch.numFmt }) : '')
+      + `${cat}<c:val>${numRef(s.ref, s.values, ch.numFmt)}</c:val><c:smooth val="0"/></c:ser>`).join('');
+    const group = ch.type === 'line'
+      ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${lineSeries()}<c:marker val="1"/>`
+        + '<c:axId val="500001"/><c:axId val="500002"/></c:lineChart>'
+      : `<c:barChart><c:barDir val="${horizontal ? 'bar' : 'col'}"/><c:grouping val="${ch.stacked ? 'stacked' : 'clustered'}"/><c:varyColors val="0"/>`
+        + `${series}<c:gapWidth val="${ch.gap ?? (ch.stacked ? 55 : 70)}"/>${ch.stacked ? '<c:overlap val="100"/>' : ''}`
+        + '<c:axId val="500001"/><c:axId val="500002"/></c:barChart>';
+    plot = group
       + '<c:catAx><c:axId val="500001"/>'
       + `<c:scaling><c:orientation val="${horizontal ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="0"/>`
       + `<c:axPos val="${horizontal ? 'l' : 'b'}"/><c:numFmt formatCode="General" sourceLinked="0"/>`

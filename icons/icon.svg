@@ -1,14 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22" fill="#0f1720"/>
-  <g stroke-linecap="round">
-    <line x1="16" y1="60" x2="84" y2="60" stroke="#3b4a5c" stroke-width="4"/>
-    <g stroke="#5b6b7f" stroke-width="3.2">
-      <line x1="25" y1="54" x2="25" y2="66"/>
-      <line x1="37" y1="54" x2="37" y2="66"/>
-      <line x1="71" y1="54" x2="71" y2="66"/>
-      <line x1="81" y1="54" x2="81" y2="66"/>
-    </g>
-    <line x1="55" y1="36" x2="55" y2="70" stroke="#2dd4bf" stroke-width="6.4"/>
-  </g>
-  <circle cx="55" cy="29" r="7.5" fill="#2dd4bf"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2442"/><stop offset="1" stop-color="#071224"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#f5a524" stop-opacity="0.55"/><stop offset="1" stop-color="#f5a524" stop-opacity="0"/></radialGradient>
+    <clipPath id="tip"><circle cx="60.42" cy="65.35" r="8.2"/></clipPath>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="url(#bg)"/>
+  <circle cx="42.0" cy="40.0" r="21.5" fill="none" stroke="#284870" stroke-width="1.0"/>
+  <circle cx="54.64" cy="57.39" r="17.0" fill="url(#glow)"/>
+  <circle cx="62.45" cy="46.64" r="3.3" fill="#f5a524"/>
+  <circle cx="42.0" cy="61.5" r="3.3" fill="#f5a524"/>
+  <circle cx="29.36" cy="57.39" r="3.3" fill="#f5a524"/>
+  <circle cx="21.55" cy="46.64" r="3.3" fill="#f5a524"/>
+  <circle cx="21.55" cy="33.36" r="3.3" fill="#f5a524"/>
+  <circle cx="29.36" cy="22.61" r="3.3" fill="#f5a524"/>
+  <circle cx="42.0" cy="18.5" r="3.3" fill="#f5a524"/>
+  <circle cx="54.64" cy="22.61" r="3.3" fill="#f5a524"/>
+  <circle cx="62.45" cy="33.36" r="3.3" fill="#f5a524"/>
+  <circle cx="54.64" cy="57.39" r="4.12" fill="#ffd678"/>
+  <line x1="60.42" y1="65.35" x2="61.74" y2="65.66" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="61.74" y1="65.66" x2="63.02" y2="66.09" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="63.02" y1="66.09" x2="64.26" y2="66.64" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="64.26" y1="66.64" x2="65.48" y2="67.3" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="65.48" y1="67.3" x2="66.65" y2="68.08" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="66.65" y1="68.08" x2="67.8" y2="68.98" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="67.8" y1="68.98" x2="68.9" y2="70.0" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="68.9" y1="70.0" x2="69.98" y2="71.13" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="69.98" y1="71.13" x2="71.01" y2="72.39" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="71.01" y1="72.39" x2="72.02" y2="73.76" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="72.02" y1="73.76" x2="72.99" y2="75.25" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="72.99" y1="75.25" x2="73.92" y2="76.85" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="73.92" y1="76.85" x2="74.82" y2="78.58" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="74.82" y1="78.58" x2="75.69" y2="80.42" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="75.69" y1="80.42" x2="76.51" y2="82.39" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="76.51" y1="82.39" x2="77.31" y2="84.47" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="77.31" y1="84.47" x2="78.07" y2="86.66" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="78.07" y1="86.66" x2="78.8" y2="88.98" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="78.8" y1="88.98" x2="79.49" y2="91.41" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="79.49" y1="91.41" x2="80.14" y2="93.97" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="80.14" y1="93.97" x2="80.76" y2="96.64" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="80.76" y1="96.64" x2="81.35" y2="99.42" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="81.35" y1="99.42" x2="81.9" y2="102.33" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <line x1="81.9" y1="102.33" x2="82.42" y2="105.35" stroke="#8fa6bf" stroke-width="5.2" stroke-linecap="round"/>
+  <circle cx="60.42" cy="65.35" r="8.2" fill="#0d2642"/>
+  <ellipse cx="60.42" cy="65.35" rx="3.69" ry="8.2" fill="none" stroke="#6ec8f0" stroke-width="0.7" clip-path="url(#tip)"/>
+  <ellipse cx="60.42" cy="65.35" rx="6.72" ry="8.2" fill="none" stroke="#6ec8f0" stroke-width="0.6" clip-path="url(#tip)"/>
+  <ellipse cx="60.42" cy="65.35" rx="8.2" ry="3.12" fill="none" stroke="#6ec8f0" stroke-width="0.7" clip-path="url(#tip)"/>
+  <circle cx="60.42" cy="65.35" r="8.2" fill="none" stroke="#d6ecff" stroke-width="1.2"/>
 </svg>

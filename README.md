@@ -206,13 +206,19 @@ charts show everywhere. Times are written as m:ss text for the same reason (Quic
 Excel's [m]:ss format).
 - tiles: ended cases, cases per procedure type, operators, sites, median room time, share of
   cases submitted to the registry
-- **Key figures** (cases, median, mean ± SD), **Best so far**, **Case stages** and **By
-  procedure type** tables
-- charts: cases per month by procedure type; median room time by procedure type; stage times
-  per case, stacked and grouped by operator (the latest 40 cases); average time per stage;
-  average stage times by operator; disease treated; sedation; cases by operator, site and weekday
+- **Key figures**: cases, median, middle half (IQR), mean ± SD and a spread bar (10th–90th
+  percentile, IQR, median) per measure; **Best so far**
+- **Case stages**: the average case split into its five stages, then each stage on a shared
+  scale; **By procedure type** with room-time spread bars
+- **Cases per month** by procedure type, with median room time per month as a heat strip
+- **Stage times per case**, grouped by operator (latest 8 each, oldest first)
+- **Operators**: cases, a heat table of median stage times, room-time spread bars
+- **Disease treated** and **sedation** as 100% bars; cases by site and weekday
 
-Sheet **Charts**: the same figures as native Excel charts, for work in Excel or Numbers. Sheet
+Why each chart form: `docs/excel-dashboard-research.md`.
+
+Sheet **Charts**: the same figures as native Excel charts, for work in Excel or Numbers, plus a
+room-time histogram and a median-room-time-per-month line. Sheet
 **Chart data** holds the numbers behind them, in minutes. The dashboard counts ended cases only.
 
 Sheet **Cases**, one row per case (an Excel table with filter buttons, like Events and Summary):

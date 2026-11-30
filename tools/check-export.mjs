@@ -1,6 +1,7 @@
 // Build a sample .xlsx with the app's own export code (no browser needed), then check it with
 // tools/check-xlsx.py.
 //   node tools/check-export.mjs out.xlsx && python3 tools/check-xlsx.py out.xlsx
+// Options: --demo N (N made-up cases), --json (also write the cases as out.xlsx.json).
 
 import { writeFileSync } from 'node:fs';
 import { buildXlsx } from '../js/xlsx.js';
@@ -85,5 +86,6 @@ if (demo > 0) {
     });
   }
 }
+if (process.argv.includes('--json')) writeFileSync(`${out}.json`, JSON.stringify(items));
 writeFileSync(out, buildXlsx(buildSheets(items)));
 console.log('wrote', out);
