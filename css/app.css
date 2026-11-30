@@ -793,3 +793,8 @@ body.is-setup .nav { display: none; }
 /* Where the iPad sits, on the live screen: quiet, near End case, away from the main targets. */
 .far-ipad { display: flex; flex-direction: column; gap: 4px; }
 .seg-ipad .seg-btn { min-height: 48px; }
+
+/* Case review: Reopen / Delete beside the title. */
+.review-head { flex-wrap: wrap; }
+.review-head-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.review-actions { justify-content: flex-end; }

@@ -132,8 +132,8 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
 - **Cases** lists past cases newest first, grouped by month with each month's median room time.
   Each row shows the procedure colour, a thin bar of the case's phases (scaled so rows compare),
   room time, and anything missing ("Close not stamped", "Affera totals not entered"). Filter by
-  procedure type or **Needs attention**. Open a case to edit it, reopen it, or delete it (with a
-  confirm).
+  procedure type or **Needs attention**. Open a case to edit it; **Reopen live** and **Delete case**
+  (with a confirm) sit at the top, beside the title, on that screen and right after End case.
 - **Dashboard** (between cases, never during one). Filters at the top (3 / 6 / 12 months or all
   time, and procedure type) scope everything:
   - a second filter row for disease, sedation, site and operator (like the data-feedback

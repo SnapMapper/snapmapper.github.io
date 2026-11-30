@@ -208,8 +208,8 @@ export function render(ctx, [id, post]) {
       h('span', { class: 'tl-edit' }, 'edit')))))
       : h('p', { class: 'muted' }, 'No events.'));
 
-  // ---- Actions ----
-  const actions = h('div', { class: 'btn-row btn-row-end' },
+  // ---- Actions: Reopen / Delete at the top, so they're in reach without scrolling ----
+  const topActions = h('div', { class: 'btn-row review-actions' },
     c.status === 'active'
       ? h('button', { type: 'button', class: 'btn btn-big btn-primary', onclick: () => ctx.go('#/live') }, 'Back to live case')
       : c.anonymised ? null : h('button', {
@@ -223,7 +223,7 @@ export function render(ctx, [id, post]) {
         },
       }, 'Reopen live'),
     h('button', {
-      type: 'button', class: 'btn btn-big btn-danger',
+      type: 'button', class: 'btn btn-big btn-danger-outline',
       onclick: async () => {
         const yes = await confirmSheet({
           title: 'Delete this case?',
@@ -235,11 +235,13 @@ export function render(ctx, [id, post]) {
         toast('Case deleted');
         ctx.go('#/cases');
       },
-    }, 'Delete case'),
-    isPost ? h('button', {
-      type: 'button', class: 'btn btn-big btn-primary',
-      onclick: async () => { await set({ notes: notes.value }); ctx.go('#/'); },
-    }, 'Done') : null);
+    }, 'Delete case'));
+
+  // Done (after End case) stays at the bottom, below the notes it saves.
+  const actions = isPost ? h('div', { class: 'btn-row btn-row-end' }, h('button', {
+    type: 'button', class: 'btn btn-big btn-primary',
+    onclick: async () => { await set({ notes: notes.value }); ctx.go('#/'); },
+  }, 'Done')) : null;
 
   const header = h('div', { class: 'review-head' },
     h('div', null,
@@ -251,7 +253,9 @@ export function render(ctx, [id, post]) {
       h('p', { class: 'muted small' }, c.anonymised
         ? `Clock times removed. Times are shown as T+ minutes after ${(referenceOf(evs)?.label ?? 'Patient on table').toLowerCase()}.`
         : `Clock times stay on this iPad for ${ANON_AFTER_DAYS} days after the case, then become minutes after Patient on table.`)),
-    c.status === 'active' ? h('span', { class: 'pill pill-live' }, 'Live') : null);
+    h('div', { class: 'review-head-side' },
+      c.status === 'active' ? h('span', { class: 'pill pill-live' }, 'Live') : null,
+      topActions));
 
   const left = isPost ? [postCase, stats, details] : [stats, postCase, details];
   const right = [msList, lesions, setsCard, timeline];
