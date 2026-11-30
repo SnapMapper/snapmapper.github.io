@@ -197,18 +197,22 @@ Cases and events live in IndexedDB (`mapper-log`) on that iPad, in that browser 
 small zip writer (stored entries) plus SpreadsheetML, with no library. Sheets, in order:
 Dashboard, Cases, Events, Summary, Chart data.
 
-Sheet **Dashboard** (opens first, laid out like the Sphere-360 feedback dashboard, printing one
-page wide in landscape):
-- tiles: ended cases, cases per procedure type, operators, sites, median room time, median
-  fluoro time, share of cases submitted to the registry
-- **Key figures**: each measure with cases, median, mean, ± SD and fastest / lowest
-- **Case stages**: the five stages (prep, to ablation, ablation, closing, exit) as median and
-  mean ± SD, and a **By procedure type** table of median room time and LA dwell
-- native Excel charts: cases per month by procedure type, average time per stage, median room
-  time by procedure type, disease treated, sedation, cases by operator, by site and by weekday
+Sheet **Dashboard** (opens first). It is laid out like the Sphere-360 data feedback dashboard: a
+dense grid of boxed tables and charts that prints one landscape page wide, in Arial (which every
+Mac, PC and iPad has). Times read as m:ss (minutes:seconds), with mean ± SD in one cell.
+- tiles: ended cases, cases per procedure type, operators, sites, median room time, share of
+  cases submitted to the registry
+- **Key figures**: each measure with cases, median and mean ± SD; **Best so far**: fastest room
+  time, shortest LA dwell, lowest fluoro, fewest lesions
+- **Case stages** (prep, to ablation, ablation, closing, exit: median and mean ± SD) and **By
+  procedure type** (medians of room time, LA dwell and fluoro)
+- native Excel charts: cases per month by procedure type; stage times per case, stacked and
+  grouped by operator (the latest 40 cases); average time per stage; cases by operator; average
+  stage times by operator; disease treated; cases by site; cases by weekday; sedation
 
 The dashboard counts ended cases only. Its figures are worked out when the file is made; the
-numbers behind the charts are on the **Chart data** sheet, so the charts stay editable.
+numbers behind the charts are on the **Chart data** sheet (in minutes), so the charts stay
+editable.
 
 Sheet **Cases**, one row per case (an Excel table with filter buttons, like Events and Summary):
 

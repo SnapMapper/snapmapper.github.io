@@ -14,12 +14,13 @@
 // values are epoch milliseconds, written as Excel serial numbers in the iPad's local time zone.
 //
 // Styles are plain objects, e.g. { b: true, sz: 14, color: '1F3A5F', fill: 'F2F5F9',
-// numFmt: '0.0', h: 'center', wrap: true, border: 'bottom', borderColor: 'D0D7E2' }.
+// numFmt: '0.0', h: 'center', wrap: true, border: 'bottom', borderColor: 'D0D7E2', leftColor }.
 //
 // A chart: { type: 'col' | 'bar' | 'doughnut', title, stacked, from: [col, row], to: [col, row],
 //   categories: { ref, values }, series: [{ name, ref, values, color, pointColors }],
-//   legend, labels, numFmt }. `ref` is a range on another sheet (see range()); `values` are the
-// same numbers, cached in the chart so it draws even where nothing recalculates.
+//   legend, labels, numFmt, rotate (category labels slanted at 45°), small (smaller
+//   category labels) }. `ref` is a range on another sheet (see range()); `values` are the same
+//   numbers, cached in the chart so it draws even where nothing recalculates.
 
 const enc = new TextEncoder();
 
@@ -116,7 +117,8 @@ const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 const NS_XDR = 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-const FONT = 'Calibri';
+// Arial: on every Mac, PC and iPad. Calibri isn't on iPads, so Numbers shows Times New Roman.
+const FONT = 'Arial';
 
 export function esc(s) {
   return String(s)
@@ -158,7 +160,7 @@ const TYPE_FMT = { date: 'yyyy-mm-dd', time: 'hh:mm', datetime: 'yyyy-mm-dd hh:m
 // ---- Styles: a registry that turns style objects into styles.xml indexes ----
 
 function styleBook() {
-  const fonts = [`<font><sz val="11"/><color rgb="FF262626"/><name val="${FONT}"/><family val="2"/></font>`];
+  const fonts = [`<font><sz val="10"/><color rgb="FF262626"/><name val="${FONT}"/><family val="2"/></font>`];
   const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
   const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
   const numFmts = [];
@@ -170,19 +172,23 @@ function styleBook() {
     list.push(xml);
     return list.length - 1;
   };
-  const BUILTIN = { General: 0, 0: 1, '0.00': 2, '0%': 9 };
+  const BUILTIN = { General: 0, 0: 1, '0.00': 2, '0%': 9, '@': 49 };
 
   function id(st = {}) {
     const key = JSON.stringify(st);
     if (xfIndex.has(key)) return xfIndex.get(key);
-    const font = add(fonts, `<font>${st.b ? '<b/>' : ''}${st.i ? '<i/>' : ''}<sz val="${st.sz ?? 11}"/>`
+    const font = add(fonts, `<font>${st.b ? '<b/>' : ''}${st.i ? '<i/>' : ''}<sz val="${st.sz ?? 10}"/>`
       + `<color rgb="FF${st.color ?? '262626'}"/><name val="${FONT}"/><family val="2"/></font>`);
     const fill = st.fill ? add(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${st.fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
     let border = 0;
     if (st.border) {
       const line = `<color rgb="FF${st.borderColor ?? 'D0D7E2'}"/>`;
-      const side = (name) => (st.border === 'all' || st.border === name
-        ? `<${name} style="${st.borderStyle ?? 'thin'}">${line}</${name}>` : `<${name}/>`);
+      const side = (name) => {
+        // leftColor: a thick coloured left edge (a colour key on a table row's label).
+        if (name === 'left' && st.leftColor) return `<left style="thick"><color rgb="FF${st.leftColor}"/></left>`;
+        return st.border === 'all' || st.border === name
+          ? `<${name} style="${st.borderStyle ?? 'thin'}">${line}</${name}>` : `<${name}/>`;
+      };
       border = add(borders, `<border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border>`);
     }
     let fmt = 0;
@@ -300,7 +306,7 @@ function layoutSheet(sheet, styles, strings, active) {
   return {
     body: `<dimension ref="A1:${ref(maxR, maxC)}"/>`
       + `<sheetViews><sheetView${sheet.gridlines === false ? ' showGridLines="0"' : ''}${active ? ' tabSelected="1"' : ''} workbookViewId="0"/></sheetViews>`
-      + '<sheetFormatPr defaultRowHeight="15"/>'
+      + '<sheetFormatPr defaultRowHeight="14"/>'
       + (widths ? `<cols>${widths}</cols>` : '')
       + `<sheetData>${rows}</sheetData>${merges}`,
     table: null,
@@ -321,7 +327,7 @@ const TEXT = '595959';
 const GRID = 'E3E7ED';
 
 const solid = (hex) => `<a:solidFill><a:srgbClr val="${hex}"/></a:solidFill>`;
-const txPr = (sz = 900, color = TEXT, b = false) => `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${b ? 1 : 0}">${solid(color)}<a:latin typeface="${FONT}"/></a:defRPr></a:pPr><a:endParaRPr lang="en-GB"/></a:p></c:txPr>`;
+const txPr = (sz = 900, color = TEXT, b = false, rot = 0) => `<c:txPr><a:bodyPr${rot ? ` rot="${rot}" vert="horz"` : ''}/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${b ? 1 : 0}">${solid(color)}<a:latin typeface="${FONT}"/></a:defRPr></a:pPr><a:endParaRPr lang="en-GB"/></a:p></c:txPr>`;
 
 function strRef(f, values) {
   return `<c:strRef><c:f>${esc(f)}</c:f><c:strCache><c:ptCount val="${values.length}"/>`
@@ -346,7 +352,7 @@ function dLbls({ pos, val = true, percent = false, fmt }) {
 
 function chartXml(ch) {
   const title = ch.title
-    ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr lang="en-GB" sz="1200" b="1">${solid('262626')}<a:latin typeface="${FONT}"/></a:rPr><a:t>${esc(ch.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>`
+    ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="en-GB" sz="1100" b="1">${solid('262626')}<a:latin typeface="${FONT}"/></a:rPr><a:t>${esc(ch.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>`
     : '<c:autoTitleDeleted val="1"/>';
   const cat = `<c:cat>${strRef(ch.categories.ref, ch.categories.values)}</c:cat>`;
   let plot;
@@ -373,7 +379,7 @@ function chartXml(ch) {
       + `<c:scaling><c:orientation val="${horizontal ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="0"/>`
       + `<c:axPos val="${horizontal ? 'l' : 'b'}"/><c:numFmt formatCode="General" sourceLinked="0"/>`
       + '<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'
-      + `<c:spPr><a:ln w="9525">${solid('BFC6D1')}</a:ln></c:spPr>${txPr()}`
+      + `<c:spPr><a:ln w="9525">${solid('BFC6D1')}</a:ln></c:spPr>${txPr(ch.small ? 700 : 900, TEXT, false, ch.rotate ? -2700000 : 0)}`
       + '<c:crossAx val="500002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'
       + '<c:valAx><c:axId val="500002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/>'
       + `<c:axPos val="${horizontal ? 'b' : 'l'}"/><c:majorGridlines><c:spPr><a:ln w="6350">${solid(GRID)}</a:ln></c:spPr></c:majorGridlines>`

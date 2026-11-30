@@ -1,12 +1,16 @@
-// The Dashboard sheet at the front of the Excel export: headline tiles, key figures (median and
-// mean ± SD), stage times, a by-procedure table and native Excel charts. Every figure is worked
-// out here from the same anonymised case summaries as the other sheets; the numbers behind the
-// charts sit on a "Chart data" sheet at the end, so the charts stay live, editable Excel charts.
+// The Dashboard sheet at the front of the Excel export, laid out like the Sphere-360 data
+// feedback dashboard: a dense grid of boxed tables and charts that prints one landscape page
+// wide. Times read as m:ss with "mean ± SD" in one cell; the charts include each case's stage
+// times stacked and grouped by operator.
+//
+// Every figure is worked out here from the same anonymised case summaries as the other sheets.
+// The numbers behind the charts sit on a "Chart data" sheet at the end (in minutes), so the
+// charts stay live, editable Excel charts.
 
 import {
   PROCEDURES, DURATIONS, PHASES, WEEKDAYS, DISEASES, SEDATIONS, stats, monthLabel, usesLesionMarks,
 } from './model.js';
-import { range } from './xlsx.js';
+import { range, colName } from './xlsx.js';
 
 export const DASHBOARD_SHEET = 'Dashboard';
 export const CHART_DATA_SHEET = 'Chart data';
@@ -14,45 +18,70 @@ export const CHART_DATA_SHEET = 'Chart data';
 const NAVY = '1F3A5F';
 const INK = '262626';
 const MUTED = '6B7280';
+const LINE = 'BFC6D1';
+const HEAD_FILL = 'DCE6F2';
 const TILE = 'F2F5F9';
-const RULE = 'E3E7ED';
 const BAR = '4A6A9B';
 const PROC_COLOR = { Affera: '3987E5', PFA: 'D95926', Cryo: '199E70', 'Focal Cryo': 'C98500' };
-const PHASE_COLOR = { prep: '8B98AA', toAblation: '6B788B', ablation: 'F5A524', closing: '56637A', exit: '43505F' };
-// Doughnut slices: light, distinct, unlike the procedure colours, with dark labels on top.
+// Stages: distinct enough to tell apart when stacked; Ablation keeps the app's ablation amber.
+const PHASE_COLOR = { prep: '7F9CC9', toAblation: '3F5F8F', ablation: 'F5A524', closing: '9E7BB5', exit: 'AAB2BF' };
 const SLICES = ['86CFC6', 'B9A6E0', 'F2A7B8', 'F2D08A'];
 const NOT_RECORDED = 'Not recorded';
 const NOT_RECORDED_COLOR = 'D9D9D9';
+const PER_CASE_LIMIT = 40;
 
+// Grid: column A is a margin, then 18 equal columns (B–S) that make three chart columns of six.
+const COLS = 18;
+const WIDTH = 10.5;
+const C1 = 1; // B
+const third = (i) => [C1 + i * 6, C1 + i * 6 + 6]; // [first col, col after last]
+const CHART_ROWS = 18;
+
+const box = { border: 'all', borderColor: LINE };
 const S = {
-  title: { b: true, sz: 20, color: NAVY },
-  sub: { sz: 10, color: MUTED },
-  tileLabel: { sz: 9, color: MUTED, fill: TILE, indent: 1, v: 'bottom', wrap: true },
-  tileValue: { b: true, sz: 20, color: NAVY, fill: TILE, indent: 1, h: 'left', v: 'top' },
-  section: { b: true, color: 'FFFFFF', fill: NAVY, indent: 1 },
-  head: { b: true, sz: 9, color: MUTED, border: 'bottom', borderColor: 'BFC6D1', h: 'right', v: 'bottom', wrap: true },
-  headLeft: { b: true, sz: 9, color: MUTED, border: 'bottom', borderColor: 'BFC6D1', indent: 1, v: 'bottom' },
-  label: { color: INK, border: 'bottom', borderColor: RULE, indent: 1 },
-  cell: (numFmt) => ({ color: INK, border: 'bottom', borderColor: RULE, h: 'right', numFmt }),
-  note: { sz: 9, i: true, color: MUTED },
+  title: { b: true, sz: 18, color: NAVY },
+  sub: { sz: 9, color: MUTED },
+  tileLabel: { sz: 8, color: MUTED, fill: TILE, h: 'center', v: 'bottom', wrap: true },
+  tileValue: { b: true, sz: 16, color: NAVY, fill: TILE, h: 'center', v: 'center' },
+  section: { b: true, color: 'FFFFFF', fill: NAVY, indent: 1, v: 'center' },
+  head: { ...box, b: true, sz: 9, fill: HEAD_FILL, h: 'center', v: 'center', wrap: true },
+  headLeft: { ...box, b: true, sz: 9, fill: HEAD_FILL, indent: 1, v: 'center' },
+  label: { ...box, sz: 9, color: INK, indent: 1, v: 'center' },
+  value: (numFmt) => ({ ...box, sz: 9, color: INK, h: 'center', v: 'center', numFmt }),
+  note: { sz: 8, i: true, color: MUTED },
 };
-const MIN = '0.0';
-const SD_MIN = '"± "0.0';
+const MS = '[m]:ss';
 const COUNT = '0';
-const SD_COUNT = '"± "0.0';
 
-// Left block: columns B–G. Right block: columns I–L. A, H and M are margins.
-const WIDTHS = { 0: 2, 1: 30, 2: 11, 3: 11, 4: 11, 5: 11, 6: 13, 7: 3, 8: 30, 9: 14, 10: 14, 11: 14, 12: 2 };
-const LEFT = [1, 7];
-const RIGHT = [8, 12];
+/** Minutes -> "66:35" (minutes and seconds), as the Sphere-360 dashboard shows times. */
+function mss(min) {
+  if (min == null || !Number.isFinite(min)) return null;
+  const total = Math.round(min * 60);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+// Excel keeps times as fractions of a day; with the [m]:ss format they read as minutes:seconds.
+const dayFraction = (min) => (min == null ? null : min / 1440);
+
+function meanSd(st, time) {
+  if (st.mean == null) return null;
+  const f = time ? mss : (x) => x.toFixed(1);
+  return st.sd == null ? f(st.mean) : `${f(st.mean)} ± ${f(st.sd)}`;
+}
 
 const MEASURES = [
-  ...DURATIONS.map((d) => ({ name: `${d.name} (min)`, value: (s) => s.durations[d.key] })),
-  { name: 'Mapping time (min)', value: (s) => s.mappingMinutes },
-  { name: 'Fluoroscopy time (min)', value: (s) => s.fluoroMinutes },
-  { name: 'Lesions (Affera)', value: (s) => s.lesionTotal, count: true },
-  { name: 'Ablation time, Affera (min)', value: (s) => s.afferaAblationMinutes },
-  { name: 'Ablations tapped (other types)', value: (s) => (usesLesionMarks(s.case.procedure) ? null : s.ablationCount), count: true },
+  ...DURATIONS.map((d) => ({ name: d.name, value: (s) => s.durations[d.key], time: true })),
+  { name: 'Mapping time', value: (s) => s.mappingMinutes, time: true },
+  { name: 'Fluoroscopy time', value: (s) => s.fluoroMinutes, time: true },
+  { name: 'Lesions (Affera)', value: (s) => s.lesionTotal },
+  { name: 'Ablation time (Affera)', value: (s) => s.afferaAblationMinutes, time: true },
+  { name: 'Ablations tapped', value: (s) => (usesLesionMarks(s.case.procedure) ? null : s.ablationCount) },
+];
+
+const BEST = [
+  { name: 'Fastest room time', value: (s) => s.durations.roomTime, time: true },
+  { name: 'Shortest LA dwell', value: (s) => s.durations.laDwell, time: true },
+  { name: 'Lowest fluoroscopy time', value: (s) => s.fluoroMinutes, time: true },
+  { name: 'Fewest lesions (Affera)', value: (s) => s.lesionTotal },
 ];
 
 const codeOrder = (a, b) => (a === NOT_RECORDED) - (b === NOT_RECORDED)
@@ -75,99 +104,124 @@ export function dashboardSheets(sums) {
   const ended = sums.filter((s) => s.case.status === 'ended');
   const cells = [];
   const merges = [];
-  const put = (r, c, v, style, type) => cells.push({ r, c, v, style, type });
-  const span = (r, [c1, c2], v, style) => {
+  const heights = { 0: 28, 1: 16, 3: 24, 4: 30 };
+  const put = (r, c, v, style) => cells.push({ r, c, v, style });
+  /** One value across columns [c1, c2), merged, every cell styled so the borders draw. */
+  const span = (r, c1, c2, v, style) => {
     for (let c = c1; c < c2; c += 1) put(r, c, c === c1 ? v : null, style);
-    merges.push(`${colLetter(c1)}${r + 1}:${colLetter(c2 - 1)}${r + 1}`);
+    if (c2 - c1 > 1) merges.push(`${colName(c1)}${r + 1}:${colName(c2 - 1)}${r + 1}`);
+  };
+  /** A boxed table: a navy title bar, a header row, then one row per entry. Returns the next free row. */
+  const table = (r, [c1, c2], title, columns, rows) => {
+    span(r, c1, c2, title, S.section);
+    let c = c1;
+    for (const col of columns) {
+      span(r + 1, c, c + col.span, col.head, c === c1 ? S.headLeft : S.head);
+      c += col.span;
+    }
+    if (!rows.length) {
+      span(r + 2, c1, c2, 'Nothing to show yet.', S.note);
+      return r + 3;
+    }
+    rows.forEach((row, i) => {
+      let cc = c1;
+      columns.forEach((col, j) => {
+        const style = j === 0
+          ? (row.accent ? { ...S.label, leftColor: row.accent } : S.label)
+          : S.value(col.fmt?.(row));
+        span(r + 2 + i, cc, cc + col.span, row.cells[j], style);
+        cc += col.span;
+      });
+    });
+    return r + 2 + rows.length;
   };
 
   // Title
   const months = [...new Set(ended.map((s) => s.when.month))].sort();
-  put(0, 1, 'Mapper Log · Case dashboard', S.title);
-  put(1, 1, ended.length
+  span(0, C1, C1 + COLS, 'Mapper Log · Case dashboard', S.title);
+  span(1, C1, C1 + COLS, ended.length
     ? `${ended.length} ended case${ended.length === 1 ? '' : 's'} · ${monthLabel(months[0])}${months.length > 1 ? ` to ${monthLabel(months.at(-1))}` : ''}`
-      + ' · Anonymised: weekday and month only, times in minutes'
+      + ' · Anonymised: weekday and month only · Times in m:ss (minutes:seconds), mean ± SD'
     : 'No ended cases yet. Figures appear here once cases are ended.', S.sub);
-  const heights = { 0: 34, 1: 18, 3: 26, 4: 36, 6: 22, 7: 26 };
 
-  // Tiles
-  const tile = (c, label, value, numFmt, accent) => {
-    put(3, c, label, accent ? { ...S.tileLabel, border: 'top', borderStyle: 'thick', borderColor: accent } : S.tileLabel);
-    put(4, c, value, { ...S.tileValue, numFmt });
-  };
+  // Tiles: nine across, two columns each.
   const codes = (key) => new Set(ended.map((s) => s.case[key]).filter(Boolean)).size;
   const reg = ended.filter((s) => s.case.registrySubmitted != null);
-  tile(1, 'Ended cases', ended.length, COUNT, NAVY);
-  PROCEDURES.forEach((p, i) => tile(2 + i, p, ended.filter((s) => s.case.procedure === p).length, COUNT, PROC_COLOR[p]));
-  tile(6, 'Operators', codes('operator'), COUNT);
-  tile(8, 'Median room time', stats(ended.map((s) => s.durations.roomTime)).median, '0" min"', NAVY);
-  tile(9, 'Median fluoro time', stats(ended.map((s) => s.fluoroMinutes)).median, '0.0" min"');
-  tile(10, 'Registry submitted', reg.length ? reg.filter((s) => s.case.registrySubmitted).length / reg.length : null, '0%');
-  tile(11, 'Sites', codes('site'), COUNT);
+  const tiles = [
+    { label: 'Ended cases', value: ended.length, fmt: COUNT, accent: NAVY },
+    ...PROCEDURES.map((p) => ({ label: p, value: ended.filter((s) => s.case.procedure === p).length, fmt: COUNT, accent: PROC_COLOR[p] })),
+    { label: 'Operators', value: codes('operator'), fmt: COUNT },
+    { label: 'Sites', value: codes('site'), fmt: COUNT },
+    { label: 'Median room time', value: dayFraction(stats(ended.map((s) => s.durations.roomTime)).median), fmt: MS, accent: NAVY },
+    { label: 'Registry submitted', value: reg.length ? reg.filter((s) => s.case.registrySubmitted).length / reg.length : null, fmt: '0%' },
+  ];
+  tiles.forEach((t, i) => {
+    const c = C1 + i * 2;
+    span(3, c, c + 2, t.label, t.accent ? { ...S.tileLabel, border: 'top', borderStyle: 'thick', borderColor: t.accent } : S.tileLabel);
+    span(4, c, c + 2, t.value, { ...S.tileValue, numFmt: t.fmt });
+  });
 
-  // Key figures (left)
-  span(6, LEFT, 'Key figures', S.section);
-  ['Measure', 'Cases', 'Median', 'Mean', '± SD', 'Fastest / lowest'].forEach((t, i) => put(7, 1 + i, t, i ? S.head : S.headLeft));
-  let r = 8;
-  for (const m of MEASURES) {
-    const st = stats(ended.map(m.value));
-    if (!st.n) continue;
-    put(r, 1, m.name, S.label);
-    put(r, 2, st.n, S.cell(COUNT));
-    put(r, 3, st.median, S.cell(m.count ? COUNT : MIN));
-    put(r, 4, st.mean, S.cell(MIN));
-    put(r, 5, st.sd, S.cell(m.count ? SD_COUNT : SD_MIN));
-    put(r, 6, st.min, S.cell(m.count ? COUNT : MIN));
-    r += 1;
-  }
-  if (r === 8) { put(8, 1, 'Nothing to show yet.', S.note); r = 9; }
-  const leftEnd = r;
+  // Tables: left (B–G) and middle (H–M). The top-right chart sits beside them.
+  const keyRows = MEASURES.map((m) => ({ m, st: stats(ended.map(m.value)) })).filter((x) => x.st.n).map(({ m, st }) => ({
+    time: m.time,
+    cells: [m.name, st.n, m.time ? dayFraction(st.median) : st.median, meanSd(st, m.time)],
+  }));
+  let leftEnd = table(6, third(0), 'Key figures', [
+    { head: 'Measure', span: 2 },
+    { head: 'Cases', span: 1, fmt: () => COUNT },
+    { head: 'Median', span: 1, fmt: (row) => (row.time ? MS : COUNT) },
+    { head: 'Mean ± SD', span: 2, fmt: () => '@' },
+  ], keyRows);
 
-  // Case stages (right)
-  span(6, RIGHT, 'Case stages (min)', S.section);
-  ['Stage', 'Median', 'Mean', '± SD'].forEach((t, i) => put(7, 8 + i, t, i ? S.head : S.headLeft));
-  r = 8;
-  const stageMeans = [];
-  for (const ph of PHASES) {
-    const st = stats(ended.map((s) => s.phases[ph.key]));
-    stageMeans.push(st.mean);
-    put(r, 8, `${ph.name} · ${ph.long.toLowerCase()}`, { ...S.label, border: 'left', borderStyle: 'thick', borderColor: PHASE_COLOR[ph.key] });
-    put(r, 9, st.median, S.cell(MIN));
-    put(r, 10, st.mean, S.cell(MIN));
-    put(r, 11, st.sd, S.cell(SD_MIN));
-    r += 1;
-  }
+  const bestRows = BEST.map((b) => ({ b, st: stats(ended.map(b.value)) })).filter((x) => x.st.n).map(({ b, st }) => ({
+    time: b.time, cells: [b.name, b.time ? dayFraction(st.min) : st.min],
+  }));
+  leftEnd = table(leftEnd + 1, third(0), 'Best so far', [
+    { head: 'Measure', span: 4 },
+    { head: 'Value', span: 2, fmt: (row) => (row.time ? MS : COUNT) },
+  ], bestRows);
 
-  // By procedure type (right)
-  r += 1;
-  span(r, RIGHT, 'By procedure type (medians)', S.section);
-  ['Procedure', 'Cases', 'Room time (min)', 'LA dwell (min)'].forEach((t, i) => put(r + 1, 8 + i, t, i ? S.head : S.headLeft));
-  r += 2;
+  const stageStats = PHASES.map((ph) => stats(ended.map((s) => s.phases[ph.key])));
+  let midEnd = table(6, third(1), 'Case stages', [
+    { head: 'Stage', span: 3 },
+    { head: 'Median', span: 1, fmt: () => MS },
+    { head: 'Mean ± SD', span: 2, fmt: () => '@' },
+  ], PHASES.map((ph, i) => ({
+    accent: PHASE_COLOR[ph.key],
+    cells: [`${ph.name}: ${ph.long.toLowerCase()}`, dayFraction(stageStats[i].median), meanSd(stageStats[i], true)],
+  })).filter((row, i) => stageStats[i].n));
+
   const byProc = PROCEDURES.map((p) => ({ p, rows: ended.filter((s) => s.case.procedure === p) })).filter((x) => x.rows.length);
-  for (const { p, rows } of byProc) {
-    put(r, 8, p, { ...S.label, border: 'left', borderStyle: 'thick', borderColor: PROC_COLOR[p] });
-    put(r, 9, rows.length, S.cell(COUNT));
-    put(r, 10, stats(rows.map((s) => s.durations.roomTime)).median, S.cell(MIN));
-    put(r, 11, stats(rows.map((s) => s.durations.laDwell)).median, S.cell(MIN));
-    r += 1;
-  }
-  const top = Math.max(leftEnd, r) + 1;
-  // Fixed row heights for both tables, so a wrapped header on one side can't stretch the other.
-  for (let row = 8; row < top; row += 1) heights[row] ??= 18;
+  midEnd = table(midEnd + 1, third(1), 'By procedure type (medians)', [
+    { head: 'Procedure', span: 2 },
+    { head: 'Cases', span: 1, fmt: () => COUNT },
+    { head: 'Room time', span: 1, fmt: () => MS },
+    { head: 'LA dwell', span: 1, fmt: () => MS },
+    { head: 'Fluoro', span: 1, fmt: () => MS },
+  ], byProc.map(({ p, rows }) => ({
+    accent: PROC_COLOR[p],
+    cells: [p, rows.length,
+      dayFraction(stats(rows.map((s) => s.durations.roomTime)).median),
+      dayFraction(stats(rows.map((s) => s.durations.laDwell)).median),
+      dayFraction(stats(rows.map((s) => s.fluoroMinutes)).median)],
+  })));
+
+  const topEnd = Math.max(leftEnd, midEnd, 6 + CHART_ROWS);
+  // One row height for both table columns, so tables side by side line up.
+  for (let row = 6; row < topEnd; row += 1) heights[row] = 17;
 
   // ---- Chart data and charts ----
   const data = [];
-  let dr = 0;
   const dput = (row, c, v, style) => data.push({ r: row, c, v, style });
-  dput(0, 0, 'Numbers behind the charts on the Dashboard sheet.', S.note);
-  dr = 2;
+  dput(0, 0, 'Numbers behind the charts on the Dashboard sheet (times in minutes).', S.note);
+  let dr = 2;
   /** Lay out a block (title, headers, rows) and return refs for a chart. */
   const block = (title, headers, keys, columns, fmt = 'General') => {
     dput(dr, 0, title, { b: true, color: NAVY });
     headers.forEach((t, i) => dput(dr + 1, i, t, i ? S.head : S.headLeft));
     keys.forEach((k, j) => {
       dput(dr + 2 + j, 0, k, S.label);
-      columns.forEach((col, i) => dput(dr + 2 + j, 1 + i, col[j], S.cell(fmt)));
+      columns.forEach((col, i) => dput(dr + 2 + j, 1 + i, col[j], S.value(fmt)));
     });
     const first = dr + 2;
     const last = dr + 1 + Math.max(keys.length, 1);
@@ -182,72 +236,81 @@ export function dashboardSheets(sums) {
   };
 
   const charts = [];
-  const slot = (row, side) => {
-    const from = top + row * 19;
-    return side === 'left' ? { from: [LEFT[0], from], to: [LEFT[1], from + 18] } : { from: [RIGHT[0], from], to: [RIGHT[1], from + 18] };
-  };
+  const place = (row, [c1, c2], rows = CHART_ROWS) => ({ from: [c1, row], to: [c2, row + rows] });
+  const phaseSeries = (b) => b.series.map((s, i) => ({ ...s, color: PHASE_COLOR[PHASES[i].key] }));
 
   if (ended.length) {
-    // Cases per month, stacked by procedure type.
+    // Top right, beside the tables: cases per month by procedure type.
     const procs = PROCEDURES.filter((p) => ended.some((s) => s.case.procedure === p));
     const monthly = block('Cases per month', ['Month', ...procs], months.map(monthLabel),
       procs.map((p) => months.map((mo) => ended.filter((s) => s.when.month === mo && s.case.procedure === p).length)));
     charts.push({
-      type: 'col', stacked: true, title: 'Cases per month', legend: true, ...slot(0, 'left'), ...monthly,
+      type: 'col', stacked: true, title: 'Cases per month', legend: true, ...place(6, third(2), topEnd - 6), ...monthly,
       series: monthly.series.map((s, i) => ({ ...s, color: PROC_COLOR[procs[i]] })),
     });
 
-    // Average time per stage.
-    const stages = block('Average time per stage', ['Stage', 'Mean (min)'], PHASES.map((ph) => ph.name), [stageMeans], MIN);
+    // Row 1: each case's stage times stacked, grouped by operator (the latest cases), and the
+    // average time per stage.
+    let row = topEnd + 1;
+    const recent = ended.slice(-PER_CASE_LIMIT)
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) => codeOrder(a.s.case.operator ?? NOT_RECORDED, b.s.case.operator ?? NOT_RECORDED) || a.i - b.i)
+      .map((x) => x.s);
+    const perCase = block('Stage times per case', ['Case', ...PHASES.map((ph) => ph.name)],
+      recent.map((s) => `${s.case.operator ?? '—'} · ${s.when.weekday} ${monthLabel(s.when.month).slice(0, 3)}`),
+      PHASES.map((ph) => recent.map((s) => s.phases[ph.key])), '0.0');
     charts.push({
-      type: 'bar', title: 'Average time per stage (min)', labels: true, numFmt: '0.0', ...slot(0, 'right'), ...stages,
+      type: 'col', stacked: true,
+      title: `Stage times per case, by operator (min${ended.length > PER_CASE_LIMIT ? `, latest ${PER_CASE_LIMIT} cases` : ''})`,
+      legend: true, rotate: true, small: true, numFmt: '0', ...place(row, [third(0)[0], third(1)[1]]), ...perCase, series: phaseSeries(perCase),
+    });
+    const stages = block('Average time per stage', ['Stage', 'Mean (min)'], PHASES.map((ph) => ph.name), [stageStats.map((st) => st.mean)], '0.0');
+    charts.push({
+      type: 'bar', title: 'Average time per stage (min)', labels: true, numFmt: '0.0', ...place(row, third(2)), ...stages,
       series: [{ ...stages.series[0], color: '6B788B', pointColors: PHASES.map((ph) => PHASE_COLOR[ph.key]) }],
     });
 
-    // Median room time by procedure type.
-    const room = block('Median room time by procedure type', ['Procedure', 'Median room time (min)'], byProc.map((x) => x.p),
-      [byProc.map((x) => stats(x.rows.map((s) => s.durations.roomTime)).median)], MIN);
-    charts.push({
-      type: 'col', title: 'Median room time by procedure type (min)', labels: true, numFmt: '0', ...slot(1, 'left'), ...room,
-      series: [{ ...room.series[0], color: NAVY, pointColors: byProc.map((x) => PROC_COLOR[x.p]) }],
-    });
-
-    // Disease treated and sedation.
-    const doughnut = (title, key, order, row) => {
+    // Row 2: cases by operator, average stage times by operator, disease treated.
+    row += CHART_ROWS;
+    const counted = (title, key, at, order) => {
+      const { keys, values } = countBy(ended, key, order, !!order);
+      const b = block(title, [title.replace('Cases by ', '').replace(/^./, (ch) => ch.toUpperCase()), 'Cases'], keys, [values]);
+      charts.push({ type: 'col', title, labels: true, numFmt: '0', ...at, ...b, series: [{ ...b.series[0], color: BAR }] });
+    };
+    const doughnut = (title, key, order, at) => {
       const { keys, values } = countBy(ended, (s) => s.case[key], order);
       const b = block(title, [title, 'Cases'], keys, [values]);
       charts.push({
-        type: 'doughnut', title, legend: true, ...slot(row, 'right'), ...b,
+        type: 'doughnut', title, legend: true, ...at, ...b,
         series: [{ ...b.series[0], pointColors: keys.map((k, i) => (k === NOT_RECORDED ? NOT_RECORDED_COLOR : SLICES[i % SLICES.length])) }],
       });
     };
-    doughnut('Disease treated', 'disease', DISEASES, 1);
+    counted('Cases by operator', (s) => s.case.operator, place(row, third(0)));
+    const ops = countBy(ended, (s) => s.case.operator).keys;
+    const opRows = (op) => ended.filter((s) => (s.case.operator ?? NOT_RECORDED) === op);
+    const byOp = block('Average stage times by operator', ['Operator', ...PHASES.map((ph) => ph.name)], ops,
+      PHASES.map((ph) => ops.map((op) => stats(opRows(op).map((s) => s.phases[ph.key])).mean)), '0.0');
+    charts.push({
+      type: 'bar', stacked: true, title: 'Average stage times by operator (min)', legend: true, numFmt: '0',
+      ...place(row, third(1)), ...byOp, series: phaseSeries(byOp),
+    });
+    doughnut('Disease treated', 'disease', DISEASES, place(row, third(2)));
 
-    // Operators and sites (codes only).
-    const counted = (title, key, row, side, order) => {
-      const { keys, values } = countBy(ended, key, order, !!order);
-      const b = block(title, [title.replace('Cases by ', '').replace(/^./, (ch) => ch.toUpperCase()), 'Cases'], keys, [values]);
-      charts.push({
-        type: 'col', title, labels: true, numFmt: '0', ...slot(row, side), ...b,
-        series: [{ ...b.series[0], color: BAR }],
-      });
-    };
-    counted('Cases by operator', (s) => s.case.operator, 2, 'left');
-    doughnut('Sedation', 'sedation', SEDATIONS, 2);
-    counted('Cases by site', (s) => s.case.site, 3, 'left');
-    const usedDays = WEEKDAYS.filter((d, i) => i < 5 || ended.some((s) => s.when.weekday === d));
-    counted('Cases by weekday', (s) => s.when.weekday, 3, 'right', usedDays);
+    // Row 3: cases by site, by weekday, sedation.
+    row += CHART_ROWS;
+    counted('Cases by site', (s) => s.case.site, place(row, third(0)));
+    counted('Cases by weekday', (s) => s.when.weekday, place(row, third(1)),
+      WEEKDAYS.filter((d, i) => i < 5 || ended.some((s) => s.when.weekday === d)));
+    doughnut('Sedation', 'sedation', SEDATIONS, place(row, third(2)));
   }
 
+  const widths = { 0: 2, [C1 + COLS]: 2 };
+  for (let c = C1; c < C1 + COLS; c += 1) widths[c] = WIDTH;
   const dashboard = {
-    name: DASHBOARD_SHEET, cells, merges, heights, widths: WIDTHS, gridlines: false, charts, tabColor: NAVY, fitWidth: true,
+    name: DASHBOARD_SHEET, cells, merges, heights, widths, gridlines: false, charts, tabColor: NAVY, fitWidth: true,
   };
   const chartData = {
-    name: CHART_DATA_SHEET, cells: data, widths: { 0: 30, 1: 14, 2: 14, 3: 14, 4: 14 }, gridlines: false,
+    name: CHART_DATA_SHEET, cells: data, widths: { 0: 30, 1: 12, 2: 12, 3: 12, 4: 12, 5: 12 }, gridlines: false,
   };
   return [dashboard, chartData];
-}
-
-function colLetter(c) {
-  return String.fromCharCode(65 + c);
 }
