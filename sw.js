@@ -4,7 +4,7 @@
 // launch, see the change, cache the new files under a new name and delete the old cache.
 // Case data lives in IndexedDB and is never touched here.
 
-const VERSION = '1.13.0';
+const VERSION = '1.14.0';
 const CACHE_PREFIX = 'mapper-log-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -34,6 +34,7 @@ const FILES = [
   'js/screens/cases.js',
   'js/screens/dashboard.js',
   'js/screens/data.js',
+  'js/screens/setup.js',
   'icons/icon.svg',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',

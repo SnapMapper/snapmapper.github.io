@@ -35,9 +35,17 @@ can read the cases it stores on an iPad.
 2. Share button → **Add to Home Screen** → Add.
 3. Open it once from the Home Screen while online. Every file is cached on that first launch;
    after that it works in airplane mode.
-4. On the **Data** tab, tap **Ask to keep data** so Safari does not clear storage when the iPad
-   runs low on space. (Safari normally grants this to Home Screen apps.) Then set this iPad's code,
-   and import the site and operator list if your team uses one.
+4. The first launch opens **Setup**, four short steps that can each be skipped:
+   - **Keep data on this iPad** asks Safari not to clear storage when the iPad runs low on space
+     (Safari normally agrees for Home Screen apps).
+   - **This iPad's code** is the word stamped on each case as "Source"; **Suggest one** offers a
+     neutral word.
+   - **Sites and operators** imports the team's encrypted list, or creates it on the first iPad.
+   - **Where this iPad sits** puts Ablation on the edge nearest the mapper.
+
+   Setup shows only on an iPad with no cases that hasn't finished it. Everything in it can be
+   changed later on the **Data** tab, which also has **Run setup again**. Opened in a Safari tab
+   instead of from the Home Screen, Setup warns first: the Home Screen app keeps separate data.
 
 Cases stay on the iPad they were logged on. Moving to a new address (or a new iPad) means a backup
 and restore, or merge.
@@ -287,7 +295,7 @@ js/sound.js            optional confirmation sounds (Web Audio)
 js/charts.js           SVG charts for the dashboard and case list
 js/icons.js            small line icons (always beside a text label)
 js/directory.js        site / operator codes and the password-encrypted name list
-js/screens/*.js        New case, Live case, Case review, Cases, Dashboard, Data
+js/screens/*.js        Setup, New case, Live case, Case review, Cases, Dashboard, Data
 icons/                 app icons (tools/make-icons.py redraws them)
 tools/                 dev server, export checks, icon generator
 ```

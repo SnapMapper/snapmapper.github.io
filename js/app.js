@@ -9,8 +9,10 @@ import * as review from './screens/review.js';
 import * as cases from './screens/cases.js';
 import * as dashboard from './screens/dashboard.js';
 import * as data from './screens/data.js';
+import * as setup from './screens/setup.js';
 
 const ROUTES = [
+  { re: /^#\/setup$/, screen: setup, tab: null },
   { re: /^#\/live$/, screen: live, tab: 'case' },
   { re: /^#\/case\/([^/]+)(\/post)?$/, screen: review, tab: 'cases' },
   { re: /^#\/cases$/, screen: cases, tab: 'cases' },
@@ -38,6 +40,11 @@ const ctx = {
 
 function resolve() {
   let hash = location.hash || '#/';
+  // A fresh install walks through setup before anything else.
+  if (setup.needsSetup() && hash !== '#/setup') {
+    history.replaceState(null, '', '#/setup');
+    hash = '#/setup';
+  }
   // A live case always opens on the live screen.
   if ((hash === '#/' || hash === '#') && store.activeCase()) {
     history.replaceState(null, '', '#/live');
@@ -70,6 +77,7 @@ function render() {
   }
   appEl.replaceChildren(node);
   document.body.classList.toggle('is-live', route.screen === live);
+  document.body.classList.toggle('is-setup', route.screen === setup);
   window.scrollTo(0, scrollY);
 }
 

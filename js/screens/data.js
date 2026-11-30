@@ -11,6 +11,7 @@ import { tick, soundOn } from '../sound.js';
 import { ipadSideControl } from './start.js';
 import * as dir from '../directory.js';
 import { sheet } from '../ui.js';
+import { restart as restartSetup } from './setup.js';
 
 const REMIND_AFTER_DAYS = 7;
 
@@ -192,7 +193,7 @@ function nameSheet({ title, value = '', placeholder, onSubmit }) {
       }, 'Save'))));
 }
 
-function directoryCard(ctx) {
+export function directoryCard(ctx) {
   const d = dir.directory();
   const unlocked = dir.isUnlocked();
   const intro = h('p', { class: 'muted' },
@@ -364,6 +365,11 @@ export function render(ctx) {
           ctx.refresh();
         },
       }, 'Ask to keep data')),
+
+    h('section', { class: 'group card' },
+      h('h3', null, 'Setup'),
+      h('p', { class: 'muted' }, 'Walk through the first-run steps again: keep data, this iPad’s code, sites and operators, and where the iPad sits.'),
+      h('button', { type: 'button', class: 'btn', onclick: () => restartSetup(ctx) }, 'Run setup again')),
 
     h('section', { class: 'group card' },
       h('h3', null, 'Privacy'),
