@@ -285,7 +285,7 @@ function farZone(ctx, c, sum) {
     h('div', { class: 'far-case' },
       h('span', { class: ['pill', 'pill-proc', procClass(c.procedure)] }, h('span', { class: 'viz-key' }), c.procedure),
       h('button', { type: 'button', class: 'btn btn-menu', onclick: () => openMenu(ctx) }, icon('menu'), 'Menu')),
-    segmented(SIDES.map((s) => ({ key: s.key, label: `${s.label}-sided` })), c.side, (k) => {
+    segmented(SIDES, c.side, (k) => {
       if (k !== c.side) guard(() => store.updateCase(c.id, { side: k }));
     }, 'seg-wide seg-case-side'),
     segmented(MODES, caseMode(c), (k) => {

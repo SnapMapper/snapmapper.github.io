@@ -54,7 +54,7 @@ ones and show "A new version is ready". Case data is in IndexedDB, which updates
 
 ## Using it
 
-- **New case**: step 1, the case side (Left-sided is preselected); step 2, tap Affera, PFA, Cryo
+- **New case**: step 1, the case side: Left (transseptal) for any case that crosses into the LA, including PVI plus a CTI line, or Right only (Left is preselected); step 2, tap Affera, PFA, Cryo
   or Focal Cryo, which starts the case. Each procedure card shows its colour and this month's
   count. Below: **This iPad is on my Left / Right** (set once), the last case, and this iPad's
   code.
@@ -74,14 +74,14 @@ ones and show "A new version is ready". Case data is in IndexedDB, which updates
     - Milestones run in case order: On Table, Cut, Transseptal, LA Out, Sheath Out, Close,
       Off Table. ("Sheath out" was called "Equipment out" in the companion app.)
     - **All milestones** in fixed slots, for anything out of order or to correct a time. Done
-      ones are dimmed. On a right-sided case, Transseptal and LA Out stay in place as "n/a".
+      ones are dimmed. On a Right only case, Transseptal and LA Out stay in place as "n/a".
     - **Basic / Advanced** (toggle in the far zone, remembered for the next case). Advanced adds
       **lesion sets**: Left WACA, Right WACA, Roof line, Floor line, Mitral line and CTI line.
       Each is one button that reads "Start Floor line", then "End Floor line", then shows the
       duration. Starting a line automatically ends whichever line is still running, at the
       same moment (nothing else ends a line; its own End button still works). Undo of that Start
       removes the automatic End too, so the earlier line carries on. Left-atrial sets are greyed
-      out on a right-sided case.
+      out on a Right only case.
     - **Map**, laid out like the heart (RA LA / RV LV, then CS). Each chamber has its own colour,
       used everywhere it appears: right heart blue, left heart red, atria light, ventricles
       deep, CS violet. Tapping a chamber starts a map, and its tile fills with its colour. The
@@ -217,7 +217,7 @@ Sheet **Cases**, one row per case (an Excel table with filter buttons, like Even
 | Case ID | text (random id, not patient-related) |
 | Source | text (the iPad's code) |
 | Weekday, Weekday no. (Mon=1), Month (`2026-11`) | text / number / text |
-| Procedure type, Side | text |
+| Procedure type, Side | text (Side: "Left (transseptal)" or "Right only") |
 | Times in minutes after | "Patient on table" or "First event" |
 | 7 milestones, in case order: Patient on table, Cut, Transseptal puncture, LA withdrawal, Sheath out, Close, Patient off table | minutes after reference |
 | First ablation, Last ablation | minutes after reference (Affera: First lesion, Last lesion) |

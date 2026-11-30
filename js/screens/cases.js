@@ -49,7 +49,7 @@ export function caseRow(ctx, c, { maxRoom } = {}) {
     h('span', { class: 'muted small' }, range)),
   h('span', { class: 'case-what' },
     h('span', { class: 'case-proc' }, c.procedure),
-    h('span', { class: 'muted small' }, `${sideLabel(c.side)}-sided${c.source ? ` · ${c.source}` : ''}${c.outcome ? ` · ${c.outcome}` : ''}`)),
+    h('span', { class: 'muted small' }, `${sideLabel(c.side)}${c.source ? ` · ${c.source}` : ''}${c.outcome ? ` · ${c.outcome}` : ''}`)),
   h('span', { class: 'case-shape' },
     hasPhases ? thinBar(phaseParts, { width: scale }) : h('span', { class: 'muted small' }, c.status === 'active' ? 'in progress' : 'no phases yet'),
     flags.length

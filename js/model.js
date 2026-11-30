@@ -4,9 +4,12 @@
 
 export const PROCEDURES = ['Affera', 'PFA', 'Cryo', 'Focal Cryo'];
 
+// Side means whether the case crosses into the left atrium, not which side is treated: a PVI
+// plus a CTI line is a left (transseptal) case. A right-only case never crosses the septum, so
+// it has no Transseptal or LA withdrawal stamps and no left-atrial lesion sets.
 export const SIDES = [
-  { key: 'left', label: 'Left' },
-  { key: 'right', label: 'Right' },
+  { key: 'left', label: 'Left (transseptal)' },
+  { key: 'right', label: 'Right only' },
 ];
 
 // In the order they happen in a case. This order drives the Next milestone button, the live
@@ -109,7 +112,7 @@ export function milestone(key) {
 }
 
 export function sideLabel(side) {
-  return side === 'right' ? 'Right' : 'Left';
+  return side === 'right' ? 'Right only' : 'Left (transseptal)';
 }
 
 export function byTime(a, b) {

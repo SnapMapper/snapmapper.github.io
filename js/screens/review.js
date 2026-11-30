@@ -1,7 +1,7 @@
 // View or edit one case. Also the short post-case screen right after "End case".
 
 import {
-  PROCEDURES, SIDES, OUTCOMES, DURATIONS, ANON_AFTER_DAYS, LESION_SETS, DISEASES, SEDATIONS, milestonesFor, summarize, usesLesionMarks,
+  PROCEDURES, SIDES, sideLabel, OUTCOMES, DURATIONS, ANON_AFTER_DAYS, LESION_SETS, DISEASES, SEDATIONS, milestonesFor, summarize, usesLesionMarks,
   fmtTime, fmtDate, fmtMinutes, fmtAt, whenLabel, referenceOf,
 } from '../model.js';
 import * as store from '../store.js';
@@ -245,7 +245,7 @@ export function render(ctx, [id, post]) {
     h('div', null,
       h('h1', null, isPost ? 'Case ended' : `${c.procedure} · ${when}`),
       h('p', { class: 'muted' },
-        `${c.procedure} · ${c.side === 'right' ? 'Right' : 'Left'}-sided`,
+        `${c.procedure} · ${sideLabel(c.side)}`,
         c.source ? ` · ${c.source}` : '',
         c.anonymised ? '' : ` · ${fmtTime(sum.start, false)}–${c.endedAt ? fmtTime(c.endedAt, false) : 'live'}`),
       h('p', { class: 'muted small' }, c.anonymised

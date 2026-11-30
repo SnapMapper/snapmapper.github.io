@@ -2,7 +2,7 @@
 // typical left-sided case.
 
 import {
-  PROCEDURES, SIDES, summarize, caseWhen, isoDay, fmtTime, whenLabel, fmtDate, usesLesionMarks,
+  PROCEDURES, SIDES, sideLabel, summarize, caseWhen, isoDay, fmtTime, whenLabel, fmtDate, usesLesionMarks,
 } from '../model.js';
 import * as store from '../store.js';
 import { h, segmented, guard } from '../ui.js';
@@ -14,9 +14,10 @@ import * as dir from '../directory.js';
 
 let side = 'left';
 
+// Side means whether the case crosses into the LA, not which side is treated.
 const SIDE_DETAIL = {
-  left: 'LA work: PVs, roof, floor, mitral',
-  right: 'RA work: CTI and right-sided targets',
+  left: 'Crosses into the LA: PVI and LA lines, plus CTI if needed',
+  right: 'Never crosses the septum: CTI and other right-sided targets',
 };
 
 const PROCEDURE_DETAIL = {
@@ -85,7 +86,7 @@ export function render(ctx) {
       onclick: () => { side = s.key; ctx.refresh(); },
     },
     h('span', { class: 'side-check' }, side === s.key ? icon('check') : null),
-    h('span', { class: 'side-name' }, `${s.label}-sided`),
+    h('span', { class: 'side-name' }, s.label),
     h('span', { class: 'side-detail' }, SIDE_DETAIL[s.key])))));
 
   // Step 2: procedure type. Tapping one starts the case.
@@ -98,7 +99,7 @@ export function render(ctx) {
       const n = monthCount(p);
       return h('button', {
         type: 'button', class: ['proc-card', procClass(p)], onclick: () => start(p),
-        'aria-label': `Start a ${side}-sided ${p} case`,
+        'aria-label': `Start a ${sideLabel(side)} ${p} case`,
       },
       h('span', { class: 'proc-bar', 'aria-hidden': 'true' }),
       h('span', { class: 'proc-name' }, p),

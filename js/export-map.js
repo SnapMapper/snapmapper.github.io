@@ -29,7 +29,7 @@ export const CASE_COLUMNS = [
   { header: 'Weekday no. (Mon=1)', type: 'int', width: 10, value: (s) => s.when.weekdayNo },
   { header: 'Month', type: 'text', width: 9, value: (s) => s.when.month },
   { header: 'Procedure type', type: 'text', width: 14, value: (s) => s.case.procedure },
-  { header: 'Side', type: 'text', width: 8, value: (s) => sideLabel(s.case.side) },
+  { header: 'Side', type: 'text', width: 17, value: (s) => sideLabel(s.case.side) },
   // Codes only: the names behind them stay in the encrypted list on the iPad.
   { header: 'Site', type: 'text', width: 8, value: (s) => s.case.site },
   { header: 'Operator', type: 'text', width: 9, value: (s) => s.case.operator },
