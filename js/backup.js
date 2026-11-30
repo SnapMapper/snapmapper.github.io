@@ -90,6 +90,8 @@ function cleanEvent(e) {
   if (e.kind === 'lesion') {
     if (e.mark !== 'first' && e.mark !== 'last') return null;
     out.mark = e.mark;
+    if (e.auto === true) out.auto = true;
+    if (typeof e.causedBy === 'string') out.causedBy = e.causedBy.slice(0, 64);
   }
   if (e.kind === 'set') {
     if (!SET_KEYS.has(e.set) || (e.phase !== 'start' && e.phase !== 'end')) return null;

@@ -149,6 +149,12 @@ function setsGrid(c, sum, fl) {
         // Only another line does this. The automatic End is linked to this Start, so Undo of the
         // Start removes it too and the earlier line carries on.
         const startId = uuid();
+        // Lesion sets mean ablation has begun: if First lesion isn't stamped yet, stamp it now
+        // too, linked to this Start so Undo removes both.
+        if (usesLesionMarks(c.procedure)
+          && !store.eventsOf(c.id).some((e) => e.kind === 'lesion' && e.mark === 'first')) {
+          guard(() => store.addEvent(c.id, { kind: 'lesion', mark: 'first', time: now, auto: true, causedBy: startId }));
+        }
         const fresh = summarize(c, store.eventsOf(c.id)).sets;
         for (const [key, other] of Object.entries(fresh)) {
           if (key === ls.key || other.start == null || other.end != null) continue;

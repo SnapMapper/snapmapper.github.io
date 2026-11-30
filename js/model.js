@@ -168,7 +168,7 @@ export function summarize(c, events) {
   }
   // Last lesion: each tap records a new mark; the latest counts, earlier ones are kept (so Undo
   // brings the previous one back) and labelled as replaced.
-  firstMarks.forEach((ev, i) => labels.set(ev.id, i === 0 ? 'First lesion' : 'First lesion (duplicate)'));
+  firstMarks.forEach((ev, i) => labels.set(ev.id, i === 0 ? (ev.auto ? 'First lesion (auto, with lesion set)' : 'First lesion') : 'First lesion (duplicate)'));
   lastMarks.forEach((ev, i) => labels.set(ev.id, i === lastMarks.length - 1 ? 'Last lesion' : 'Last lesion (replaced)'));
   const firstLesion = firstMarks[0]?.time ?? null;
   const lastLesion = lastMarks.at(-1)?.time ?? null;
