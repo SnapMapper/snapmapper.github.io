@@ -200,6 +200,24 @@ Cases and events live in IndexedDB (`mapper-log`) on that iPad, in that browser 
   this iPad's copy is kept, so a recent case here keeps its clock times.
 - Imported cases are never live: their clock times are gone.
 - The app shows "Last exported N days ago" and marks the Data tab after 7 days.
+- **Warning** (Data tab, and setup's first step): cases exist only on this iPad, so removing the
+  app from the Home Screen or clearing Safari's history and website data can delete them all.
+  Back up first.
+
+### Demo mode
+
+For showing the app to someone (Data tab → **Start demo mode**). It switches to a separate
+database, `mapper-log-demo`, filled with three whole months of made-up cases (`js/demo.js`): about
+20 a month, weekdays only, Affera, PFA, Cryo and Focal Cryo, some in Advanced mode with lesion sets,
+a few notes and a couple with a missing stamp for **Needs attention**. It also gets a made-up site
+and operator list (password `demo-demo`, unlocked for the session) and the code `DEMO`. Older demo
+cases are anonymised like real ones.
+
+The nav bar and the live screen say **Demo**, and exported files are named `snap-mapper-DEMO-…`.
+Everything done in demo mode stays in the demo database. **Leave demo mode** deletes that
+database and reloads onto the real cases, which demo mode never touches. Starting it again gives a
+fresh set of demo cases dated up to the day before. Demo mode can't start while a real case is
+live.
 
 ## Excel export
 
@@ -297,6 +315,7 @@ js/sound.js            optional confirmation sounds (Web Audio)
 js/charts.js           SVG charts for the dashboard and case list
 js/icons.js            small line icons (always beside a text label)
 js/directory.js        site / operator codes and the password-encrypted name list
+js/demo.js             made-up cases for demo mode
 js/screens/*.js        Setup, New case, Live case, Case review, Cases, Dashboard, Data
 icons/                 app icons (tools/make-icons.py redraws them)
 tools/                 dev server, export checks, icon generator

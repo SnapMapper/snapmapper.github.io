@@ -5,7 +5,7 @@
 // files under a new name and delete the old cache.
 // Case data lives in IndexedDB and is never touched here.
 
-const VERSION = '1.18.0';
+const VERSION = '1.19.0';
 const CACHE_PREFIX = 'mapper-log-';
 const CACHE = CACHE_PREFIX + VERSION;
 
@@ -29,6 +29,7 @@ const FILES = [
   'js/charts.js',
   'js/icons.js',
   'js/directory.js',
+  'js/demo.js',
   'js/screens/start.js',
   'js/screens/live.js',
   'js/screens/review.js',

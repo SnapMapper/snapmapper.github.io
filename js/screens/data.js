@@ -12,6 +12,7 @@ import { ipadSideControl } from './start.js';
 import * as dir from '../directory.js';
 import { sheet } from '../ui.js';
 import { restart as restartSetup } from './setup.js';
+import { DEMO_PASSWORD } from '../demo.js';
 
 const REMIND_AFTER_DAYS = 7;
 
@@ -48,6 +49,55 @@ async function markExported(kind) {
   await store.setMeta(kind, now);
 }
 
+/** Cases live only on this iPad: say plainly what deletes them. Also shown in setup. */
+export function dataLossWarning() {
+  return h('section', { class: 'warn-card', role: 'note' },
+    h('strong', null, 'Back up before you delete the app or clear Safari data'),
+    h('p', null, 'Every case is stored only on this iPad. Removing Snap Mapper from the Home Screen, or clearing Safari’s '
+      + 'history and website data (Settings → Apps → Safari), can permanently delete all of them. Nothing can bring them back. '
+      + 'Share a backup to Files or AirDrop first, and keep one regularly in case the iPad is lost or reset.'));
+}
+
+// Demo files say so in their name, so they can't be mistaken for real data.
+const filePrefix = () => (store.DEMO ? 'snap-mapper-DEMO' : 'snap-mapper');
+
+function demoCard() {
+  if (store.DEMO) {
+    return h('section', { class: 'group card demo-card' },
+      h('h3', null, 'Demo mode is on'),
+      h('p', null, 'Every case here is made up: about 3 months of them, with a made-up site and operator list. '
+        + 'Anything you do now (new cases, edits, exports) stays in the demo. This iPad’s real cases are untouched and come back when you leave.'),
+      h('p', { class: 'muted small' }, `The made-up list’s password is ${DEMO_PASSWORD}, to show locking and unlocking names.`),
+      h('button', {
+        type: 'button', class: 'btn btn-big btn-primary',
+        onclick: async () => {
+          const yes = await confirmSheet({
+            title: 'Leave demo mode?',
+            message: 'The demo cases are deleted and this iPad’s real cases come back.',
+            confirmLabel: 'Leave demo mode',
+          });
+          if (yes) await guard(() => store.leaveDemo());
+        },
+      }, 'Leave demo mode'));
+  }
+  return h('section', { class: 'group card' },
+    h('h3', null, 'Demo mode'),
+    h('p', { class: 'muted' }, 'For showing Snap Mapper to someone. Switches to about 3 months of made-up cases, with a made-up site and operator list, '
+      + 'so the Dashboard and Excel export have something to show. This iPad’s real cases stay untouched and come back when you leave demo mode.'),
+    h('button', {
+      type: 'button', class: 'btn',
+      onclick: async () => {
+        if (store.activeCase()) { toast('End the live case first.'); return; }
+        const yes = await confirmSheet({
+          title: 'Start demo mode?',
+          message: 'The app switches to made-up cases until you leave demo mode on this tab. Your real cases are kept separately and aren’t changed.',
+          confirmLabel: 'Start demo mode',
+        });
+        if (yes) guard(() => store.enterDemo());
+      },
+    }, 'Start demo mode'));
+}
+
 function items() {
   return store.allCases().map((c) => ({ case: c, events: store.eventsOf(c.id) }));
 }
@@ -56,7 +106,7 @@ function items() {
 function exportXlsx(forceDownload) {
   if (!store.allCases().length) { toast('No cases to export'); return; }
   const bytes = buildXlsx(buildSheets(items()));
-  shareOrDownload(bytes, `snap-mapper-${isoDay()}.xlsx`, XLSX_MIME, { forceDownload })
+  shareOrDownload(bytes, `${filePrefix()}-${isoDay()}.xlsx`, XLSX_MIME, { forceDownload })
     .then(async (r) => {
       if (r === 'cancelled') return;
       await guard(() => markExported('lastXlsxAt'));
@@ -66,7 +116,7 @@ function exportXlsx(forceDownload) {
 
 function exportBackup(forceDownload) {
   const json = makeBackup(items(), dir.directory());
-  shareOrDownload(new TextEncoder().encode(json), `snap-mapper-backup-${stampForFile()}.json`, 'application/json', { forceDownload })
+  shareOrDownload(new TextEncoder().encode(json), `${filePrefix()}-backup-${stampForFile()}.json`, 'application/json', { forceDownload })
     .then(async (r) => {
       if (r === 'cancelled') return;
       await guard(() => markExported('lastBackupAt'));
@@ -257,7 +307,7 @@ export function directoryCard(ctx) {
         }, 'Unlock names…'),
       h('button', {
         type: 'button', class: 'btn btn-big',
-        onclick: () => shareOrDownload(new TextEncoder().encode(dir.exportText()), 'snap-mapper-sites-operators.json', 'application/json'),
+        onclick: () => shareOrDownload(new TextEncoder().encode(dir.exportText()), `${filePrefix()}-sites-operators.json`, 'application/json'),
       }, 'Share the list…'),
       h('button', { type: 'button', class: 'btn btn-big', onclick: () => importList(ctx) }, 'Import a list…')));
 }
@@ -318,7 +368,9 @@ export function render(ctx) {
 
   return h('section', { class: 'screen data' },
     h('h1', null, 'Data'),
+    store.DEMO ? demoCard() : null,
     exportReminder(ctx),
+    dataLossWarning(),
 
     h('section', { class: 'group card' },
       h('h3', null, 'Excel export'),
@@ -370,6 +422,7 @@ export function render(ctx) {
       h('h3', null, 'Setup'),
       h('p', { class: 'muted' }, 'Walk through the first-run steps again: keep data, this iPad’s code, and sites and operators.'),
       h('button', { type: 'button', class: 'btn', onclick: () => restartSetup(ctx) }, 'Run setup again')),
+    store.DEMO ? null : demoCard(),
 
     h('section', { class: 'group card' },
       h('h3', null, 'Privacy'),

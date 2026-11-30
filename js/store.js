@@ -4,7 +4,36 @@
 
 import { uuid, sortKey, anonymise, dueForAnonymising } from './model.js';
 
-const DB_NAME = 'mapper-log';
+// Demo mode (js/demo.js) keeps made-up cases in a database of their own, so they never mix with
+// real ones. The flag lives in localStorage because it must be read before the database opens.
+const DEMO_FLAG = 'snap-mapper-demo';
+const REAL_DB = 'mapper-log';
+const DEMO_DB = 'mapper-log-demo';
+
+function readDemoFlag() {
+  try { return localStorage.getItem(DEMO_FLAG) === '1'; } catch { return false; }
+}
+
+/** True while the app is showing the demo cases instead of this iPad's real ones. */
+export const DEMO = readDemoFlag();
+const DB_NAME = DEMO ? DEMO_DB : REAL_DB;
+
+/** Switch to demo mode: the page reloads onto the demo database. */
+export function enterDemo() {
+  try { localStorage.setItem(DEMO_FLAG, '1'); } catch { throw new Error('This browser blocks the storage demo mode needs.'); }
+  location.reload();
+}
+
+/** Leave demo mode: delete the demo database and reload onto the real cases. */
+export async function leaveDemo() {
+  db?.close();
+  await new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(DEMO_DB);
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+  try { localStorage.removeItem(DEMO_FLAG); } catch { /* nothing to clear */ }
+  location.reload();
+}
 const DB_VERSION = 1;
 
 let db = null;

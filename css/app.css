@@ -798,3 +798,22 @@ body.is-setup .nav { display: none; }
 .review-head { flex-wrap: wrap; }
 .review-head-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .review-actions { justify-content: flex-end; }
+
+/* Demo mode: made-up cases, marked wherever the app shows data. */
+.nav-demo {
+  justify-self: end; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px;
+  border-radius: 999px; background: #3b2a06; border: 1px solid var(--warn); color: var(--warn);
+  font-size: 14px; font-weight: 700; text-decoration: none;
+}
+.pill-demo { background: #3b2a06; border-color: var(--warn); color: var(--warn); min-height: 32px; font-size: 14px; }
+.demo-card { border-color: var(--warn); }
+.demo-card h3 { color: var(--warn); }
+
+/* Data loss warning: cases exist only on this iPad. */
+.warn-card {
+  border: 1px solid var(--warn); background: #2a2110; border-radius: var(--radius);
+  padding: 14px 18px; margin: 0 0 16px;
+}
+.warn-card strong { color: var(--warn); font-size: 18px; }
+.warn-card p { margin: 6px 0 0; line-height: 1.45; }
+.setup-body .warn-card { margin-top: 18px; }

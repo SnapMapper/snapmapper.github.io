@@ -10,6 +10,8 @@ import * as cases from './screens/cases.js';
 import * as dashboard from './screens/dashboard.js';
 import * as data from './screens/data.js';
 import * as setup from './screens/setup.js';
+import * as dir from './directory.js';
+import { generate, DEMO_PASSWORD, DEMO_SITES, DEMO_OPERATORS } from './demo.js';
 
 const ROUTES = [
   { re: /^#\/setup$/, screen: setup, tab: null },
@@ -92,7 +94,9 @@ function renderNav(tab) {
       item('cases', 'Cases', '#/cases'),
       item('dashboard', 'Dashboard', '#/dashboard'),
       item('data', 'Data', '#/data', data.exportOverdue() ? h('span', { class: 'dot dot-warn' }) : null)),
-    h('div', { class: 'nav-privacy' }, 'No patient data · nothing leaves this iPad'));
+    store.DEMO
+      ? h('a', { href: '#/data', class: 'nav-demo' }, 'Demo mode · made-up cases')
+      : h('div', { class: 'nav-privacy' }, 'No patient data · nothing leaves this iPad'));
 }
 
 function showBanner(text, actionLabel, action) {
@@ -157,6 +161,24 @@ function registerServiceWorker() {
   });
 }
 
+// Fill the demo database once with about 3 months of made-up cases, a made-up site and operator
+// list (unlocked for this session) and the code DEMO. Older cases are anonymised straight after,
+// like real ones, by the purge in boot().
+async function seedDemo() {
+  if (store.getMeta('demoSeeded')) return;
+  appEl.replaceChildren(h('p', { class: 'loading' }, 'Setting up the demo cases…'));
+  const { cases, events } = generate();
+  await store.replaceAll(cases, events);
+  await store.setMeta('deviceLabel', 'DEMO');
+  if (dir.supported() && !dir.directory()) {
+    await dir.create(DEMO_PASSWORD);
+    for (const name of DEMO_SITES) await dir.add('sites', name);
+    for (const name of DEMO_OPERATORS) await dir.add('operators', name);
+  }
+  await store.setMeta('lastExportAt', Date.now() - 9 * 86400000);
+  await store.setMeta('demoSeeded', Date.now());
+}
+
 async function boot() {
   try {
     await store.open();
@@ -166,6 +188,10 @@ async function boot() {
       h('p', null, String(err?.message ?? err)),
       h('p', { class: 'muted' }, 'Private Browsing blocks storage. Open Snap Mapper from the Home Screen or a normal Safari tab.')));
     return;
+  }
+  if (store.DEMO) {
+    document.body.classList.add('is-demo');
+    await seedDemo();
   }
   store.onChange(() => {
     // Leave an open sheet alone unless its data vanished; re-render the screen underneath.

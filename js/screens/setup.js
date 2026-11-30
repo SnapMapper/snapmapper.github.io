@@ -4,7 +4,7 @@
 
 import * as store from '../store.js';
 import { h, guard, toast } from '../ui.js';
-import { directoryCard } from './data.js';
+import { directoryCard, dataLossWarning } from './data.js';
 import * as dir from '../directory.js';
 import { icon } from '../icons.js';
 
@@ -73,7 +73,7 @@ function keep(ctx) {
       onclick: async () => { persisted = !!(await store.requestPersist()); ctx.refresh(); },
     }, persisted ? 'Asked' : persisted === false ? 'Ask again' : 'Keep my data'),
     status,
-    h('p', { class: 'muted small' }, 'Still export or back up regularly: if the iPad is lost or reset, its cases go with it.'),
+    dataLossWarning(),
   ];
 }
 
