@@ -1,10 +1,11 @@
 // Snap Mapper service worker: caches every app file on first load so the app runs offline.
 //
 // To ship an update: change VERSION. Installed copies fetch this file on their next online
-// launch, see the change, cache the new files under a new name and delete the old cache.
+// launch or when the app returns to the screen (js/app.js), see the change, cache the new
+// files under a new name and delete the old cache.
 // Case data lives in IndexedDB and is never touched here.
 
-const VERSION = '1.14.0';
+const VERSION = '1.15.0';
 const CACHE_PREFIX = 'mapper-log-';
 const CACHE = CACHE_PREFIX + VERSION;
 

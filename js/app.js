@@ -113,21 +113,43 @@ function askVersion(worker) {
   worker.postMessage('version', [ch.port2]);
 }
 
+// iPadOS often resumes a Home Screen app instead of starting it again, and the browser only
+// checks for a new version on a fresh start. So also check whenever the app comes back to the
+// screen, and hourly while it stays open: at most every 10 minutes, and only when online.
+// A new version found this way shows the same "new version is ready" banner.
+const UPDATE_GAP_MS = 10 * 60000;
+
+function watchForUpdates(reg) {
+  let lastCheck = Date.now();
+  const check = () => {
+    if (!navigator.onLine || Date.now() - lastCheck < UPDATE_GAP_MS) return;
+    lastCheck = Date.now();
+    reg.update().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  window.addEventListener('online', check);
+  setInterval(check, 3600000);
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   // Development: open index.html?nosw to run without the offline cache.
   if (new URLSearchParams(location.search).has('nosw')) return;
-  const hadController = !!navigator.serviceWorker.controller;
+  // Whether a version is already in charge of this page. Only the very first takeover (the
+  // install itself) is silent; every later one, even in a page left open since install, is news.
+  let controlled = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then((reg) => {
     askVersion(reg.active ?? reg.waiting ?? reg.installing);
     navigator.serviceWorker.ready.then((r) => askVersion(r.active));
+    watchForUpdates(reg);
   }).catch((err) => console.warn('Service worker registration failed', err));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     askVersion(navigator.serviceWorker.controller);
     // First install: nothing to announce. Later: a new version has taken over.
-    if (hadController) {
+    if (controlled) {
       showBanner('A new version of Snap Mapper is ready. Your cases are kept.', 'Reload now', () => location.reload());
     }
+    controlled = true;
   });
 }
 
