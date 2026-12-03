@@ -562,6 +562,7 @@ body.is-live .app {
 .p-pfa { --c: #d95926; }
 .p-cryo { --c: #199e70; }
 .p-focal-cryo { --c: #c98500; }
+.ph-arrival { --c: #4f8f8a; }
 .ph-prep { --c: #8b98aa; }
 .ph-toAblation { --c: #6b788b; }
 .ph-ablation { --c: var(--abl); }

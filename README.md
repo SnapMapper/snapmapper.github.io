@@ -153,8 +153,8 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
   - cases per month, stacked by procedure
   - each case as a dot along room time (or procedure time, LA dwell, ablation), with the median;
     tap a dot for details and **Open case**
-  - where the time goes: median minutes in five phases (prep, to ablation, ablation, closing,
-    exit) per procedure, with ablation picked out in amber
+  - where the time goes: median minutes in six phases (arrival, prep, to ablation, ablation,
+    closing, exit) per procedure, with ablation picked out in amber
   - cases by weekday with each day's median room time
   - cases that need attention, recent cases, and a table of statistics (median, mean ± SD,
     fastest, longest)
@@ -244,7 +244,7 @@ Excel's [m]:ss format).
   cases submitted to the registry
 - **Key figures**: cases, median, middle half (IQR), mean ± SD and a spread bar (10th–90th
   percentile, IQR, median) per measure; **Best so far**
-- **Case stages**: the average case split into its five stages, then each stage on a shared
+- **Case stages**: the average case split into its six stages (they add up to room time), then each stage on a shared
   scale; **By procedure type** with room-time spread bars
 - **Cases per month** by procedure type, with median room time per month as a heat strip
 - **Stage times per case**, grouped by operator (latest 8 each, oldest first)
@@ -268,7 +268,8 @@ Sheet **Cases**, one row per case (an Excel table with filter buttons, like Even
 | Times in minutes after | "Patient on table" or "First event" |
 | 10 milestones, in case order: Patient in room, Patient under GA, Patient on table, Cut, Transseptal puncture, Catheter inserted, LA withdrawal, Sheath out, Close, Patient off table | minutes after reference (In room and Under GA come before the reference, so they're negative) |
 | First ablation, Last ablation | minutes after reference (Affera: First lesion, Last lesion) |
-| Room time (on → off table) | minutes |
+| Room time (in room → off table; on cases from before version 1.23, on table → off table) | minutes |
+| Table time (on → off table, the old room time) | minutes |
 | In room → on table | minutes |
 | Procedure time (cut → close) | minutes |
 | Cut → transseptal | minutes |

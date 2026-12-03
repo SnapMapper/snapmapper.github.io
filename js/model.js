@@ -79,7 +79,10 @@ export const MODES = [
 
 // Derived durations, each from one time point to another (minutes).
 export const DURATIONS = [
-  { key: 'roomTime', name: 'Room time', from: 'patientOnTable', to: 'patientOffTable' },
+  // Room time runs from Patient in room (roomStart). Cases from before that stamp existed
+  // (stamp set 1) start it at Patient on table instead; see roomStart in summarize().
+  { key: 'roomTime', name: 'Room time', from: 'roomStart', to: 'patientOffTable' },
+  { key: 'tableTime', name: 'Table time', from: 'patientOnTable', to: 'patientOffTable' },
   { key: 'inRoomToTable', name: 'In room → on table', from: 'patientInRoom', to: 'patientOnTable' },
   { key: 'procedureTime', name: 'Procedure time', from: 'cut', to: 'close' },
   { key: 'cutToTransseptal', name: 'Cut → transseptal', from: 'cut', to: 'transseptalPuncture' },
@@ -89,9 +92,11 @@ export const DURATIONS = [
   { key: 'ablationTime', name: 'First → last ablation', from: 'firstAblation', to: 'lastAblation' },
 ];
 
-// A case split into five phases that every case type has (used by the dashboard and the case
-// list). Each is the time between two points; a missing point leaves that phase empty.
+// A case split into six phases that every case type has (used by the dashboard and the case
+// list); together they make up room time. Each is the time between two points; a missing point
+// leaves that phase empty (Arrival, on cases from before Patient in room existed).
 export const PHASES = [
+  { key: 'arrival', name: 'Arrival', long: 'In room → on table', from: 'patientInRoom', to: 'patientOnTable' },
   { key: 'prep', name: 'Prep', long: 'On table → cut', from: 'patientOnTable', to: 'cut' },
   { key: 'toAblation', name: 'To ablation', long: 'Cut → first ablation', from: 'cut', to: 'firstAblation' },
   { key: 'ablation', name: 'Ablation', long: 'First → last ablation', from: 'firstAblation', to: 'lastAblation' },
@@ -204,8 +209,10 @@ export function summarize(c, events) {
 
   const firstTimes = [ablations[0]?.time, firstLesion].filter((t) => t != null);
   const lastTimes = [ablations.at(-1)?.time, lastLesion].filter((t) => t != null);
+  const stampSet = Number.isInteger(c.stampSet) ? c.stampSet : 1;
   const points = {
     ...milestones,
+    roomStart: stampSet >= 2 ? (milestones.patientInRoom ?? null) : (milestones.patientOnTable ?? null),
     firstAblation: firstTimes.length ? Math.min(...firstTimes) : null,
     lastAblation: lastTimes.length ? Math.max(...lastTimes) : null,
   };

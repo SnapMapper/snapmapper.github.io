@@ -46,8 +46,9 @@ const BAR = '4A6A9B';
 const WHITE = 'FFFFFF';
 const PROC_COLOR = { Affera: '3987E5', PFA: 'D95926', Cryo: '199E70', 'Focal Cryo': 'C98500' };
 // Stages: distinct enough to tell apart when stacked; Ablation keeps the app's ablation amber.
-const PHASE_COLOR = { prep: '7F9CC9', toAblation: '3F5F8F', ablation: 'F5A524', closing: '9E7BB5', exit: 'AAB2BF' };
+const PHASE_COLOR = { arrival: '5FA8A0', prep: '7F9CC9', toAblation: '3F5F8F', ablation: 'F5A524', closing: '9E7BB5', exit: 'AAB2BF' };
 const PHASE_LABEL = {
+  arrival: 'Arrival: in room → on table',
   prep: 'Prep: on table → cut',
   toAblation: 'To ablation: cut → 1st ablation',
   ablation: 'Ablation: 1st → last ablation',
@@ -491,7 +492,8 @@ function dashboardSheet(f) {
   const lo = PHASES.map((ph, j) => Math.min(...f.opStageMedians.map((m) => m[j] ?? Infinity)));
   const hi = PHASES.map((ph, j) => Math.max(...f.opStageMedians.map((m) => m[j] ?? -Infinity)));
   let e1 = table(row, panelCol(1), PANEL, 'Median stage times by operator', [
-    { head: 'Operator', w: 5 }, ...PHASES.map((ph) => ({ head: ph.name, w: 5 })),
+    // Fits the panel's 30 columns: 4 for the operator code, 4 for each stage, 6 for "To ablation".
+    { head: 'Operator', w: 4 }, ...PHASES.map((ph) => ({ head: ph.name, w: ph.key === 'toAblation' ? 6 : 4 })),
   ], f.ops.keys.map((op, i) => ({
     cells: [op, ...f.opStageMedians[i].map(mss)],
     heat: [null, ...f.opStageMedians[i].map((v, j) => heatBin(v, lo[j], hi[j]))],
