@@ -76,13 +76,20 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
       touch-up. Undo brings back the previous Last lesion. The total lesion count and ablation
       time are typed in after the case, from the Affera summary.
   - **Middle**:
-    - **Next milestone**: one big button that stamps the next milestone in order. After a tap it
+    - **Next milestone**: one big button that stamps the next milestone in order: the next one
+      after the latest stamped, so a step that was skipped doesn't hold it back. After a tap it
       shows "✓ Cut" for 2 seconds and ignores further taps, so a double tap can't stamp two
       milestones.
-    - Milestones run in case order: On Table, Cut, Transseptal, LA Out, Sheath Out, Close,
-      Off Table. ("Sheath out" was called "Equipment out" in the companion app.)
-    - **All milestones** in fixed slots, for anything out of order or to correct a time. Done
-      ones are dimmed. On a Right only case, Transseptal and LA Out stay in place as "n/a".
+    - Milestones run in case order: In Room, Under GA, On Table, Cut, Transseptal, Catheter In,
+      LA Out, Sheath Out, Close, Off Table. ("Sheath out" was called "Equipment out" in the
+      companion app.)
+    - **Under GA** is optional: on a sedation case, tap **On Table** in its slot and Next carries
+      on from there. It's never flagged as missing.
+    - **In Room**, **Under GA** and **Catheter In** were added in version 1.23. Cases record which
+      set of stamps they started with, so older cases aren't flagged for stamps they never had.
+    - **All milestones** in fixed slots (five across, two rows), for anything out of order or to
+      correct a time. Done ones are dimmed. On a Right only case, Transseptal and LA Out stay in
+      place as "n/a".
     - **Basic / Advanced** (toggle in the far zone, remembered for the next case). Advanced adds
       **lesion sets**: Left WACA, Right WACA, Roof line, Floor line, Mitral line and CTI line.
       Each is one button that reads "Start Floor line", then "End Floor line", then shows the
@@ -208,7 +215,7 @@ Cases and events live in IndexedDB (`mapper-log`) on that iPad, in that browser 
 ### Demo mode
 
 For showing the app to someone (Data tab → **Start demo mode**). It switches to a separate
-database, `mapper-log-demo`, filled with three whole months of made-up cases (`js/demo.js`): about
+database, `mapper-log-demo`, filled with three full months of made-up cases, plus this month so far (`js/demo.js`): about
 20 a month, weekdays only, Affera, PFA, Cryo and Focal Cryo, some in Advanced mode with lesion sets,
 a few notes and a couple with a missing stamp for **Needs attention**. It also gets a made-up site
 and operator list (password `demo-demo`, unlocked on every demo launch) and the code `DEMO`. Older demo
@@ -259,9 +266,10 @@ Sheet **Cases**, one row per case (an Excel table with filter buttons, like Even
 | Weekday, Weekday no. (Mon=1), Month (`2026-11`) | text / number / text |
 | Procedure type, Side | text (Side: "Left (transseptal)" or "Right only") |
 | Times in minutes after | "Patient on table" or "First event" |
-| 7 milestones, in case order: Patient on table, Cut, Transseptal puncture, LA withdrawal, Sheath out, Close, Patient off table | minutes after reference |
+| 10 milestones, in case order: Patient in room, Patient under GA, Patient on table, Cut, Transseptal puncture, Catheter inserted, LA withdrawal, Sheath out, Close, Patient off table | minutes after reference (In room and Under GA come before the reference, so they're negative) |
 | First ablation, Last ablation | minutes after reference (Affera: First lesion, Last lesion) |
 | Room time (on → off table) | minutes |
+| In room → on table | minutes |
 | Procedure time (cut → close) | minutes |
 | Cut → transseptal | minutes |
 | LA dwell (transseptal → LA withdrawal) | minutes |

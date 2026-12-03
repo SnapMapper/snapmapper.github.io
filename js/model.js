@@ -16,10 +16,18 @@ export const SIDES = [
 // screen's slots, the case screen and the Excel columns.
 // LA withdrawal = all equipment out of the LA; Sheath out = sheaths out of the patient, before
 // the access site is closed.
+//
+// `since`: the stamp set a milestone joined in. Cases record the set they started with
+// (case.stampSet, 1 when missing), so an older case isn't flagged for a stamp it never had.
+// `optional`: never flagged as missing (Under GA doesn't happen on a sedation case).
+export const STAMP_SET = 2;
 export const MILESTONES = [
+  { key: 'patientInRoom', name: 'Patient in room', short: 'In Room', since: 2 },
+  { key: 'underGA', name: 'Patient under GA', short: 'Under GA', since: 2, optional: true },
   { key: 'patientOnTable', name: 'Patient on table', short: 'On Table' },
   { key: 'cut', name: 'Cut', short: 'Cut' },
   { key: 'transseptalPuncture', name: 'Transseptal puncture', short: 'Transseptal', leftOnly: true },
+  { key: 'catheterIn', name: 'Catheter inserted', short: 'Catheter In', since: 2 },
   { key: 'laWithdrawal', name: 'LA withdrawal', short: 'LA Out', leftOnly: true },
   // The stored key stays 'equipmentOut' so existing cases and backups still read correctly.
   { key: 'equipmentOut', name: 'Sheath out', short: 'Sheath Out' },
@@ -72,6 +80,7 @@ export const MODES = [
 // Derived durations, each from one time point to another (minutes).
 export const DURATIONS = [
   { key: 'roomTime', name: 'Room time', from: 'patientOnTable', to: 'patientOffTable' },
+  { key: 'inRoomToTable', name: 'In room → on table', from: 'patientInRoom', to: 'patientOnTable' },
   { key: 'procedureTime', name: 'Procedure time', from: 'cut', to: 'close' },
   { key: 'cutToTransseptal', name: 'Cut → transseptal', from: 'cut', to: 'transseptalPuncture' },
   { key: 'laDwell', name: 'LA dwell', from: 'transseptalPuncture', to: 'laWithdrawal' },
@@ -95,7 +104,7 @@ export function attentionFor(sum) {
   const c = sum.case;
   if (c.status !== 'ended') return [];
   const out = [];
-  const missing = milestonesFor(c.side).filter((m) => sum.milestones[m.key] == null);
+  const missing = requiredMilestones(c).filter((m) => sum.milestones[m.key] == null);
   if (missing.length) out.push(missing.length === 1 ? `${missing[0].short} not stamped` : `${missing.length} milestones missing`);
   if (usesLesionMarks(c.procedure) && sum.lesionTotal == null) out.push('Affera totals not entered');
   if (c.fluoroSeconds == null || !c.disease || !c.sedation) out.push('Post-case details missing');
@@ -105,6 +114,12 @@ export function attentionFor(sum) {
 
 export function milestonesFor(side) {
   return MILESTONES.filter((m) => side !== 'right' || !m.leftOnly);
+}
+
+/** The milestones a case should have: for its side and stamp set, leaving out optional ones. */
+export function requiredMilestones(c) {
+  const set = Number.isInteger(c.stampSet) ? c.stampSet : 1;
+  return milestonesFor(c.side).filter((m) => !m.optional && (m.since ?? 1) <= set);
 }
 
 export function milestone(key) {

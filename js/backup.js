@@ -48,6 +48,7 @@ function cleanCase(c, version) {
     registrySubmitted: typeof c.registrySubmitted === 'boolean' ? c.registrySubmitted : null,
     site: typeof c.site === 'string' && /^S\d{1,4}$/.test(c.site) ? c.site : null,
     operator: typeof c.operator === 'string' && /^OP\d{1,4}$/.test(c.operator) ? c.operator : null,
+    stampSet: Number.isInteger(c.stampSet) && c.stampSet > 0 && c.stampSet < 100 ? c.stampSet : 1,
   };
   if (version === 1) {
     // Version 1 (before anonymising) carried clock times; anonymise() below drops them.

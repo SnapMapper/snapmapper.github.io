@@ -286,13 +286,13 @@ body.is-live .app {
 .zone-next.is-finished .next-kicker, .zone-next.is-finished .next-title { color: var(--muted); }
 .zone-next.is-finished .next-title { font-size: 28px; }
 
-.ms-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ms-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .slot {
   min-height: 64px; padding: 4px 6px; border-radius: 12px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background: var(--tile); border: 2px solid var(--border); color: var(--text);
 }
-.slot-name { font-size: 17px; font-weight: 700; line-height: 1.1; text-align: center; }
+.slot-name { font-size: 16px; font-weight: 700; line-height: 1.1; text-align: center; }
 .slot-time { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.1em; }
 .slot.is-next { border-color: var(--accent); }
 /* Done milestones step back: the next one should be the brightest thing, not the past ones. */

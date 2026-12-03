@@ -11,7 +11,7 @@
 // - A Bluetooth keyboard, keypad or foot pedal can stamp without looking (see KEYS below).
 
 import {
-  MILESTONES, SIDES, MODES, LESION_SETS, milestonesFor, usesLesionMarks, summarize, fmtTime, fmtMinutes, uuid,
+  MILESTONES, SIDES, MODES, LESION_SETS, milestonesFor, requiredMilestones, usesLesionMarks, summarize, fmtTime, fmtMinutes, uuid,
 } from '../model.js';
 import * as store from '../store.js';
 import {
@@ -113,8 +113,12 @@ function lesionZone(c, sum, fl) {
 
 // ---- Middle: Next milestone, all milestone slots, map ----
 
+// The next one after the latest stamped in case order, so a step that was skipped (Under GA on
+// a sedation case) or stamped from its slot out of order doesn't hold Next back.
 function nextMilestone(c, sum) {
-  return milestonesFor(c.side).find((m) => sum.milestones[m.key] == null) ?? null;
+  const list = milestonesFor(c.side);
+  const lastDone = list.reduce((at, m, i) => (sum.milestones[m.key] != null ? i : at), -1);
+  return list.slice(lastDone + 1).find((m) => sum.milestones[m.key] == null) ?? null;
 }
 
 function caseMode(c) {
@@ -181,7 +185,6 @@ function middleZone(ctx, c, sum, fl) {
 
   // Where the case is: one pip per milestone (filled when stamped). Static, no animation.
   const msList = milestonesFor(c.side);
-  const doneN = msList.filter((m) => sum.milestones[m.key] != null).length;
   const pips = h('span', { class: 'next-pips', 'aria-hidden': 'true' },
     msList.map((m) => h('span', { class: ['pip', sum.milestones[m.key] != null && 'is-done', next?.key === m.key && 'is-next'] })));
 
@@ -196,7 +199,7 @@ function middleZone(ctx, c, sum, fl) {
       h('span', { class: 'next-title' }, `✓ ${nextDone.label}`),
       h('span', { class: 'next-sub' }, fmtTime(nextDone.time))]
     : next
-      ? [h('span', { class: 'next-kicker' }, `Next milestone · ${doneN + 1} of ${msList.length}`),
+      ? [h('span', { class: 'next-kicker' }, `Next milestone · ${msList.indexOf(next) + 1} of ${msList.length}`),
         h('span', { class: 'next-title' }, next.short),
         h('span', { class: 'next-sub' }, next.name !== next.short ? next.name : 'tap to stamp'),
         pips]
@@ -596,7 +599,7 @@ function openNote(c) {
 async function endCase(ctx, c) {
   endRunningMap();
   const sum = summarize(c, store.eventsOf(c.id));
-  const missing = milestonesFor(c.side).filter((m) => sum.milestones[m.key] == null).map((m) => m.short);
+  const missing = requiredMilestones(c).filter((m) => sum.milestones[m.key] == null).map((m) => m.short);
   const yes = await confirmSheet({
     title: 'End this case?',
     message: missing.length

@@ -2,7 +2,7 @@
 // small), so screens and exports read synchronously; every write goes to IndexedDB first and
 // then to memory.
 
-import { uuid, sortKey, anonymise, dueForAnonymising } from './model.js';
+import { uuid, sortKey, anonymise, dueForAnonymising, STAMP_SET } from './model.js';
 
 // Demo mode (js/demo.js) keeps made-up cases in a database of their own, so they never mix with
 // real ones. The flag lives in localStorage because it must be read before the database opens.
@@ -162,6 +162,7 @@ export function createCase({ procedure, side, site = null, operator = null }) {
       outcome: null,
       notes: '',
       rev: 1,
+      stampSet: STAMP_SET,
     };
     await run(['cases'], (tx) => tx.objectStore('cases').put(c));
     cases.set(c.id, c);

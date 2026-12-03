@@ -1,7 +1,7 @@
 // View or edit one case. Also the short post-case screen right after "End case".
 
 import {
-  PROCEDURES, SIDES, sideLabel, OUTCOMES, DURATIONS, ANON_AFTER_DAYS, LESION_SETS, DISEASES, SEDATIONS, milestonesFor, summarize, usesLesionMarks,
+  PROCEDURES, SIDES, sideLabel, OUTCOMES, DURATIONS, ANON_AFTER_DAYS, LESION_SETS, DISEASES, SEDATIONS, milestonesFor, requiredMilestones, summarize, usesLesionMarks,
   fmtTime, fmtDate, fmtMinutes, fmtAt, whenLabel, referenceOf,
 } from '../model.js';
 import * as store from '../store.js';
@@ -149,14 +149,16 @@ export function render(ctx, [id, post]) {
     h('h3', null, 'Milestones'),
     h('div', { class: 'ms-list' }, milestonesFor(c.side).map((m) => {
       const ev = sum.events.find((e) => e.kind === 'milestone' && e.milestone === m.key);
+      // Only a stamp the case should have shows as missing (not Under GA, nor newer stamps on an older case).
+      const required = requiredMilestones(c).includes(m);
       return h('button', {
-        type: 'button', class: ['ms-row', !ev && 'is-missing'],
+        type: 'button', class: ['ms-row', !ev && required && 'is-missing'],
         onclick: () => (ev
           ? openEventEditor({ caseObj: c, event: ev, label: m.name })
           : openEventEditor({ caseObj: c, create: { kind: 'milestone', milestone: m.key } })),
       },
       h('span', { class: 'ms-name' }, m.name),
-      h('span', { class: 'ms-time' }, ev ? fmtAt(c, ev.time) : 'not stamped'),
+      h('span', { class: 'ms-time' }, ev ? fmtAt(c, ev.time) : required ? 'not stamped' : '—'),
       h('span', { class: 'ms-act' }, ev ? 'edit' : '+ add'));
     })));
 

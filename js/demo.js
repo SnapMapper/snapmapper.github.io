@@ -19,7 +19,7 @@ function rng(seed) {
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
 
-/** Three whole months of ended cases (this month so far and the two before), plus their events. */
+/** Three full months of ended cases plus this month so far, and their events. */
 export function generate(now = Date.now(), months = 3) {
   const rnd = rng(20261130);
   const pick = (list) => list[Math.floor(rnd() * list.length)];
@@ -27,9 +27,9 @@ export function generate(now = Date.now(), months = 3) {
   const skew = (median, spread) => median * Math.exp((rnd() + rnd() + rnd() - 1.5) * spread);
   const cases = [];
   const events = [];
-  // Whole months: from the 1st of the month two months back, up to yesterday.
+  // Whole months: the last three full months, plus this month up to yesterday.
   const start = new Date(now);
-  start.setMonth(start.getMonth() - (months - 1), 1);
+  start.setMonth(start.getMonth() - months, 1);
   start.setHours(0, 0, 0, 0);
   const span = (now - start.getTime()) / DAY;
 
@@ -64,10 +64,15 @@ export function generate(now = Date.now(), months = 3) {
         add({ kind: 'mapEnd', mapId: m.id, chamber });
       };
 
-      add({ kind: 'milestone', milestone: 'patientOnTable' });
+      // Sedation decides whether there's an Under GA stamp, so pick it first.
+      const sedation = pick(['GA', 'GA', 'GA', 'Sedation']);
+      add({ kind: 'milestone', milestone: 'patientInRoom' });
+      if (sedation === 'GA') { step(8, 0.4); add({ kind: 'milestone', milestone: 'underGA' }); }
+      step(sedation === 'GA' ? 6 : 9, 0.4); add({ kind: 'milestone', milestone: 'patientOnTable' });
       step(24, 0.35); add({ kind: 'milestone', milestone: 'cut' });
       if (!right) { step(11, 0.4); add({ kind: 'milestone', milestone: 'transseptalPuncture' }); }
-      step(3, 0.5);
+      step(3, 0.5); add({ kind: 'milestone', milestone: 'catheterIn' });
+      step(2, 0.5);
       if (procedure === 'Affera' || procedure === 'PFA') map(right ? 'RA' : 'LA', skew(9, 0.3));
       step(3, 0.4);
       if (procedure === 'Affera') {
@@ -124,8 +129,9 @@ export function generate(now = Date.now(), months = 3) {
         ablationSeconds: procedure === 'Affera' ? Math.round(skew(900, 0.3)) : null,
         fluoroSeconds: rnd() < 0.9 ? Math.round(skew(240, 0.5)) : null,
         disease: rnd() < 0.9 ? pick(['PAF', 'PAF', 'PAF', 'PersAF', 'PersAF', 'Other']) : null,
-        sedation: pick(['GA', 'GA', 'GA', 'Sedation']),
+        sedation,
         registrySubmitted: rnd() < 0.75,
+        stampSet: 2,
       });
       events.push(...evs);
       clock = Math.round(t + skew(35, 0.3) * MIN);
