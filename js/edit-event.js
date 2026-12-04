@@ -79,7 +79,23 @@ export function openEventEditor({ caseObj, event = null, create = null, label = 
         sync(false);
       },
     });
+  // The date is its own control: a stamp added the next day (a case left live overnight, say)
+  // can be moved back to the day it happened.
+  const dateInput = rel ? null : h('input', {
+    type: 'date', class: 'input input-time', 'aria-label': 'Date',
+    onchange: () => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateInput.value);
+      if (!m) { sync(); return; }
+      const d = new Date(t);
+      d.setFullYear(+m[1], +m[2] - 1, +m[3]);
+      t = d.getTime();
+      sync();
+    },
+  });
   const dateNote = h('div', { class: 'muted small' });
+  // Warn when the time is far from the rest of the case: usually the wrong day.
+  const otherTimes = rel ? [] : store.eventsOf(caseObj.id).filter((e) => e.id !== event?.id).map((e) => e.time);
+  const farNote = h('p', { class: 'edit-warn', hidden: true });
 
   function sync(updateInput = true) {
     if (rel) {
@@ -91,7 +107,16 @@ export function openEventEditor({ caseObj, event = null, create = null, label = 
     timeBig.textContent = fmtTime(t);
     const d = new Date(t);
     if (updateInput) timeInput.value = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-    dateNote.textContent = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    dateInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    dateNote.textContent = d.toLocaleDateString(undefined, { weekday: 'long' });
+    if (otherTimes.length) {
+      const lo = Math.min(...otherTimes);
+      const hi = Math.max(...otherTimes);
+      const gap = t < lo ? lo - t : t > hi ? t - hi : 0;
+      const hours = Math.round(gap / 3600000);
+      farNote.hidden = gap < 12 * 3600000;
+      farNote.textContent = `This is ${hours} hours ${t < lo ? 'before' : 'after'} the case’s other stamps. Check the date.`;
+    }
   }
   sync();
 
@@ -153,7 +178,8 @@ export function openEventEditor({ caseObj, event = null, create = null, label = 
 
   sheet((close) => h('div', { class: 'sheet-body' },
     h('h2', null, event ? `Edit ${titleFor(kind, msKey, label, details)}` : `Add ${titleFor(kind, msKey, null, details)}`),
-    h('div', { class: 'edit-time-row' }, timeBig, h('div', { class: 'edit-time-side' }, dateNote, timeInput)),
+    h('div', { class: 'edit-time-row' }, timeBig, h('div', { class: 'edit-time-side' }, dateNote, dateInput, timeInput)),
+    farNote,
     nudges,
     rel ? null : h('button', { type: 'button', class: 'btn', onclick: () => { t = Date.now(); sync(); } }, 'Set to now'),
     extra,

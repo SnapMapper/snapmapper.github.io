@@ -114,6 +114,9 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
       layout mirrors so Ablation stays nearest you. It doesn't end a running map.
     - **End case**
     - **Menu**: the navigation bar is hidden during a case.
+- **Correcting a time**: tap a stamp to open its editor: the time, the **date** (for a case left
+  open past midnight or a stamp added the next day), nudges of 10 s to 5 min, and **Set to now**.
+  A time more than 12 hours from the case's other stamps shows a "Check the date" warning.
 - **Confirmation**: the tapped zone pulses once. With **Confirmation sound** on (Data tab), each
   kind of stamp has its own short sound, generated on the iPad.
 - **Keyboard, keypad or foot pedal**: a Bluetooth device that pairs as a keyboard can stamp
