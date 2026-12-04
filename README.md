@@ -87,6 +87,8 @@ the new files, delete the old ones and show "A new version is ready" with **Relo
       on from there. It's never flagged as missing.
     - **In Room**, **Under GA** and **Catheter In** were added in version 1.23. Cases record which
       set of stamps they started with, so older cases aren't flagged for stamps they never had.
+      Adding In Room or Catheter In to an older case (on its case screen) moves its room time or
+      LA dwell onto the new start points.
     - **All milestones** in fixed slots (five across, two rows), for anything out of order or to
       correct a time. Done ones are dimmed. On a Right only case, Transseptal and LA Out stay in
       place as "n/a".
@@ -268,12 +270,12 @@ Sheet **Cases**, one row per case (an Excel table with filter buttons, like Even
 | Times in minutes after | "Patient on table" or "First event" |
 | 10 milestones, in case order: Patient in room, Patient under GA, Patient on table, Cut, Transseptal puncture, Catheter inserted, LA withdrawal, Sheath out, Close, Patient off table | minutes after reference (In room and Under GA come before the reference, so they're negative) |
 | First ablation, Last ablation | minutes after reference (Affera: First lesion, Last lesion) |
-| Room time (in room → off table; on cases from before version 1.23, on table → off table) | minutes |
+| Room time (in room → off table; an older case without In Room: on table → off table) | minutes |
 | Table time (on → off table, the old room time) | minutes |
 | In room → on table | minutes |
 | Procedure time (cut → close) | minutes |
 | Cut → transseptal | minutes |
-| LA dwell (transseptal → LA withdrawal) | minutes |
+| LA dwell (catheter inserted → LA withdrawal; an older case without Catheter In: transseptal → LA withdrawal) | minutes |
 | First → last ablation | minutes (Affera: First lesion to Last lesion) |
 | Ablations (tapped) | count (PFA, Cryo, Focal Cryo) |
 | Lesions (Affera), Ablation time, Affera (min) | typed in after an Affera case |

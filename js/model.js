@@ -79,14 +79,16 @@ export const MODES = [
 
 // Derived durations, each from one time point to another (minutes).
 export const DURATIONS = [
-  // Room time runs from Patient in room (roomStart). Cases from before that stamp existed
-  // (stamp set 1) start it at Patient on table instead; see roomStart in summarize().
+  // Room time runs from Patient in room (roomStart). Older cases without that stamp start it
+  // at Patient on table instead; see roomStart in summarize().
   { key: 'roomTime', name: 'Room time', from: 'roomStart', to: 'patientOffTable' },
   { key: 'tableTime', name: 'Table time', from: 'patientOnTable', to: 'patientOffTable' },
   { key: 'inRoomToTable', name: 'In room → on table', from: 'patientInRoom', to: 'patientOnTable' },
   { key: 'procedureTime', name: 'Procedure time', from: 'cut', to: 'close' },
   { key: 'cutToTransseptal', name: 'Cut → transseptal', from: 'cut', to: 'transseptalPuncture' },
-  { key: 'laDwell', name: 'LA dwell', from: 'transseptalPuncture', to: 'laWithdrawal' },
+  // LA dwell runs from Catheter inserted (laStart) to LA withdrawal. Older cases without that
+  // stamp start it at Transseptal puncture instead; see laStart in summarize().
+  { key: 'laDwell', name: 'LA dwell', from: 'laStart', to: 'laWithdrawal' },
   // First to last ablation (on Affera, First lesion to Last lesion). Not the same as the
   // energy-on ablation time Affera reports, which is typed in after the case.
   { key: 'ablationTime', name: 'First → last ablation', from: 'firstAblation', to: 'lastAblation' },
@@ -212,7 +214,11 @@ export function summarize(c, events) {
   const stampSet = Number.isInteger(c.stampSet) ? c.stampSet : 1;
   const points = {
     ...milestones,
-    roomStart: stampSet >= 2 ? (milestones.patientInRoom ?? null) : (milestones.patientOnTable ?? null),
+    // The newer stamp wins whenever a case has it, so adding In Room or Catheter In to an older
+    // case on its case screen moves it onto the new definitions. An older case without them
+    // keeps the old starting point; a newer case without them has no figure until it's added.
+    roomStart: milestones.patientInRoom ?? (stampSet < 2 ? milestones.patientOnTable ?? null : null),
+    laStart: milestones.catheterIn ?? (stampSet < 2 ? milestones.transseptalPuncture ?? null : null),
     firstAblation: firstTimes.length ? Math.min(...firstTimes) : null,
     lastAblation: lastTimes.length ? Math.max(...lastTimes) : null,
   };
